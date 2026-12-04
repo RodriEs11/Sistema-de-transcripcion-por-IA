@@ -74,6 +74,27 @@ Un número por entrega, no por PR. Se hace sin que el usuario tenga que recordar
 - No cerrar la app ni reiniciar el servidor a ciegas (trabajos en curso, audios pendientes, cambios sin guardar).
   Distinguir archivo actualizado de proceso reiniciado y de PC efectivamente actualizada.
 
+## Forma de trabajo
+
+Trabajar como una empresa de software y de la misma manera que lo hace Claude con este proyecto:
+
+- **Respuestas cortas y directas.** No repetir el plan ni resumir lo ya hecho.
+- **Leer solo lo necesario.** Abrir los archivos y la guía de `docs/` del área tocada; no explorar todo el repo. Ahorrar tokens en cada consulta y modificación.
+- **Pedido ambiguo:** una sola pregunta corta antes de actuar.
+- **Dónde se trabaja:** todo trabajo nuevo en `E:\Desktop\Transcripcion con claude\sistema_pruebas\` (creado con `python scripts/crear_entorno_pruebas.py`), no en la instalación en uso ni en la nube.
+- **Nunca** commit, push ni merge a `main` sin autorización previa y explícita del usuario.
+- **Nunca** abrir PR, subir versión, crear etiquetas ni activar en producción sin que el usuario lo pida (tabla «Qué significa cada pedido»). Aunque el cambio esté terminado: avisar y esperar.
+- **Documentación:** el detalle técnico va en `docs/` del repo. Las notas de cambio, en `CHANGELOG.md` → «Sin publicar».
+- **Entregar con evidencia:** decir qué se probó y qué no pudo probarse.
+
+## Entorno y errores conocidos
+
+- Desde la nube: PR con `gh api repos/RodriEs11/Sistema-de-transcripcion-por-IA/pulls` (`gh pr create` no anda); el push de etiquetas falla; la VM de la PC no llega a GitHub (usar `git bundle`). PR con commit de formato: merge commit, no squash.
+- App .NET 4.8 compilada con Mono: no usar `Trim/TrimEnd/Split(char)`, `StartsWith(char)`, `Contains(string, StringComparison)`, `Form.DeviceDpi`, `ZipArchive`; no crear el handle en el constructor.
+- Reinicio del servidor con `os._exit(75)` (con CUDA cargado el cierre normal se cuelga). No redirigir `sys.stdout` global: usar `sys.__stdout__` y RLock.
+- Las pruebas nunca tocan la instalación real: usar `ajustes.para_pruebas`. Un audio no puede ser su propio ejemplo.
+- Scripts de migración que reescriben nombres de archivos de datos: revisar el diff.
+
 ## Al terminar
 
 - PR de trabajo: rama, commit, PR si se publicó, pruebas corridas y notas agregadas.
