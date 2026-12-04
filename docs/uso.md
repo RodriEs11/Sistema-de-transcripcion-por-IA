@@ -129,6 +129,6 @@ junto con el tramo del dictado correspondiente.
 - Tahoma 12, interlineado sencillo, sin espacio entre párrafos, hoja A4.
 - Margen superior de 2,5 cm, sin renglones vacíos adicionales reservados para encabezado.
 - Título del estudio (centrado y en negrita), línea en blanco y viñetas que empiezan con `-`.
-- Línea en blanco entre estudios y cierre "Lo saluda atte.".
+- Línea en blanco entre estudios. Los informes nuevos cierran con «Lo saluda atentamente.».
 
 Todo es configurable en `configuracion.json` ([configuracion.md](configuracion.md)).

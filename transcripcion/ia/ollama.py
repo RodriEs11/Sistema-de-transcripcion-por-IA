@@ -12,6 +12,7 @@ import urllib.error
 import urllib.request
 
 from transcripcion.controles import orden as ORD
+from transcripcion.ia.cierre import normalizar_cierre
 
 OLLAMA = "http://localhost:11434"
 
@@ -52,7 +53,7 @@ def llamar_ia(modelo, mensajes, num_ctx=12288, pensar=False, metricas=None):
     txt = r["message"]["content"]
     txt = re.sub(r"<think>.*?</think>", "", txt, flags=re.S).strip()
     txt = re.sub(r"^```\w*\n?|```$", "", txt).strip()
-    txt = ORD.ordenar_estudios(txt)
+    txt = ORD.ordenar_estudios(normalizar_cierre(txt, agregar=True))
     if metricas is not None:
         for clave in ("total_duration", "load_duration", "prompt_eval_duration", "eval_duration"):
             valor = r.get(clave)
