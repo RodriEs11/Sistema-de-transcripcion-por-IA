@@ -23,7 +23,7 @@ Los casos se identifican con el parámetro o campo `nombre` (validado: sin rutas
 | Método | Ruta | Descripción |
 |---|---|---|
 | GET | `/api/casos` | Lista de casos con estado, avisos, paciente, estudios, duración y permisos |
-| GET | `/api/caso?nombre=` | Caso completo: dictado con palabras y tiempos, informe/borrador, marcas, avisos |
+| GET | `/api/caso?nombre=` | Caso completo: dictado con palabras y tiempos, informe/borrador, marcas, avisos. Los informes recién generados incluyen el cierre «Lo saluda atentamente.». |
 | GET | `/api/onda?nombre=` | Picos de la forma de onda |
 | GET | `/api/word?nombre=` | Descarga del Word generado |
 | POST | `/api/subir` | Subida de un audio desde la interfaz |
@@ -34,7 +34,7 @@ Los casos se identifican con el parámetro o campo `nombre` (validado: sin rutas
 | POST | `/api/caso/pausar`, `/api/caso/reanudar` | Pausa o reanuda la transcripción en curso `{nombre}` (solo local; por el túnel, 403) |
 | POST | `/api/caso_medico` | Cambia el médico de un caso. Devuelve `muestra` (`posible`, `motivo`, `registrada`, `guardado`): si la voz del audio queda como muestra de ese médico |
 | POST | `/api/paciente` | Corrige el nombre del paciente |
-| POST | `/api/finalizar` | Guarda el Word, aprende y registra estadísticas |
+| POST | `/api/finalizar` | Guarda el Word con el texto revisado en el editor, aprende y registra estadísticas |
 | POST | `/api/borrar` | Borra uno o varios casos `{"nombres": [...]}` |
 | POST | `/api/abrir` | Abre el Word en la PC del servidor (solo local) |
 

@@ -50,6 +50,7 @@ COPIAR = ("conocimiento", "modelos")          # se copian si existen; el resto s
 CARPETAS_PROPIAS = ("Audios_nuevos", "Informes")
 BIBLIOTECAS_APP = ("Microsoft.Web.WebView2.Core.dll", "Microsoft.Web.WebView2.WinForms.dll")
 PERFIL_APP = "perfil_pruebas.txt"
+LANZADOR_APP_LIMITADA = "iniciar_limitada.bat"
 USUARIO_PRUEBA, CLAVE_USUARIO, CONTRASENA_PRUEBA = "Prueba", "prueba", "prueba123"
 PC_APP = "pruebas"                             # nombre con el que queda vinculada la app de pruebas
 ENTROPIA_APP = b"Transcripcion-llave-v1"       # la misma que Config.Llave en cliente_codigo/Programa.cs
@@ -157,6 +158,16 @@ def preparar_app(origen, destino):
         "Perfil de pruebas de la app (crear_entorno_pruebas.py). Con este archivo junto a Transcripcion.exe la app\n"
         "usa %LOCALAPPDATA%\\Transcripcion-pruebas, otra instancia y otra clave de inicio con Windows.\n"
         "No se distribuye a las PC del trabajo.\n", encoding="utf-8")
+    lanzador = (
+        "@echo off\r\n"
+        "chcp 65001 >nul\r\n"
+        "title Transcripcion PRUEBAS - Limitada (4 nucleos / 1 GB RAM)\r\n"
+        "setlocal\r\n"
+        "powershell -NoProfile -ExecutionPolicy Bypass -File \"%~dp0..\\herramientas\\lanzar_app_limitada.ps1\" "
+        "-Ejecutable \"%~dp0Transcripcion.exe\" %*\r\n"
+        "pause\r\n"
+    )
+    (dst / LANZADOR_APP_LIMITADA).write_text(lanzador, encoding="utf-8", newline="")
     return copiado
 
 
@@ -289,7 +300,7 @@ def crear(origen, destino, rama="experimental", puerto=8865, copiar=True, avisar
     (destino / MARCA).write_text(f"Entorno de pruebas creado desde {origen}\n", encoding="utf-8")
     with open(destino / ".git" / "info" / "exclude", "a", encoding="utf-8") as f:   # sirve en cualquier rama
         f.write(f"\n# entorno de pruebas (crear_entorno_pruebas.py)\n/{MARCA}\n/iniciar_pruebas.bat\n/iniciar_pruebas.sh\n"
-                f"/cliente/{PERFIL_APP}\n/usuarios.json\n/acceso_remoto.json\n")
+                f"/cliente/{PERFIL_APP}\n/cliente/{LANZADOR_APP_LIMITADA}\n/usuarios.json\n/acceso_remoto.json\n")
     preparar_config(origen, destino)
     copiados = []
     if copiar:
