@@ -8,6 +8,16 @@ a las entradas fechadas. Ver [docs/versiones.md](docs/versiones.md).
 
 ## Sin publicar
 
+### App
+
+#### Agregado
+- Lista de informes: botón «Borrar «para revisar»» para borrar en bloque los estudios pendientes de revisión, mostrando la cantidad y pidiendo confirmación (#82).
+
+### Servidor
+
+#### Agregado
+- Página principal y `POST /api/borrar`: borrado en bloque de estudios con etiqueta «para revisar» verificando que sigan en ese estado y respetando permisos y bloqueos (#82).
+
 ## [App 1.31] — 2026-11-18
 
 Acompaña al Servidor 2026.11.18.

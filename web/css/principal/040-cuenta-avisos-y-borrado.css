@@ -86,12 +86,12 @@
 #casos li:hover .borrar,#casos li.sel .borrar,#casos .borrar:focus-visible{visibility:visible}
 #casos .borrar:hover,#casos .borrar:focus-visible{color:var(--err);border-color:var(--err);background:var(--panel)}
 #casos .borrar svg,.limpiar svg,#bBorrarCaso svg{width:14px;height:14px;display:block}
-.limpiar{margin:-4px 12px 4px;display:flex;justify-content:flex-end}
+.limpiar{margin:-4px 12px 4px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:2px 8px}
 .limpiar button{display:inline-flex;align-items:center;gap:5px;border-color:transparent;background:transparent;color:var(--mu);font-size:12px;padding:2px 6px}
 .limpiar button:hover{color:var(--err);border-color:var(--err);background:var(--panel)}
 #bBorrarCaso{display:inline-flex;align-items:center;gap:5px}
 #bBorrarCaso:hover{color:var(--err);border-color:var(--err)}
-.limpiar[hidden],#bBorrarCaso[hidden]{display:none}
+.limpiar[hidden],.limpiar button[hidden],#bBorrarCaso[hidden]{display:none}
 button.peligro{background:var(--err);border-color:var(--err);color:var(--hoja);font-weight:600}
 button.peligro:hover{filter:brightness(1.08);border-color:var(--err)}
 #confirma{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.38);display:none;place-items:center;padding:16px}
