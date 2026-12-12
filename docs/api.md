@@ -34,8 +34,8 @@ Los casos se identifican con el parámetro o campo `nombre` (validado: sin rutas
 | POST | `/api/caso/pausar`, `/api/caso/reanudar` | Pausa o reanuda la transcripción en curso `{nombre}` (solo local; por el túnel, 403) |
 | POST | `/api/caso_medico` | Cambia el médico de un caso. Devuelve `muestra` (`posible`, `motivo`, `registrada`, `guardado`): si la voz del audio queda como muestra de ese médico |
 | POST | `/api/paciente` | Corrige el nombre del paciente |
-| POST | `/api/finalizar` | Guarda el Word con el texto revisado en el editor, aprende y registra estadísticas |
-| POST | `/api/borrar` | Borra uno o varios casos `{"nombres": [...]}` |
+| POST | `/api/finalizar` | Guarda el Word, aprende y registra estadísticas |
+| POST | `/api/borrar` | Borra uno o varios casos `{"nombres": [...], "solo_estado": "listo" \| "revisado"?}`. Si se indica `solo_estado`, comprueba bajo bloqueo que cada caso siga en ese estado antes de borrarlo |
 | POST | `/api/abrir` | Abre el Word en la PC del servidor (solo local) |
 
 ## Formato y vista previa

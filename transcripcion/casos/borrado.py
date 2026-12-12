@@ -8,6 +8,8 @@ import time
 from transcripcion.base import registro as L
 from transcripcion.casos.repositorio import EXT_AUDIO, LOCAL, SUFIJOS_CASO
 
+ESTADOS_FILTRO_BORRADO = ("listo", "revisado")
+
 
 class Borrado:
     """Borra los archivos de un caso (`casos`), su Word (en `informes`) y lo saca de la cola (`proc`).
@@ -57,9 +59,33 @@ class Borrado:
                     raise
                 time.sleep(0.25)
 
-    def borrar_caso(self, n, quien=LOCAL, remoto=False):
+    def _estado_actual_bloqueado(self, n):
+        """Estado actual del caso (debe llamarse con `self.proc.lock` tomado)."""
+        e = self.proc.estado.get(n, {}).get("estado")
+        if e and e != "listo":
+            return e
+        if (self.casos.datos / f"{n}.final.txt").exists():
+            return "revisado"
+        if (self.casos.datos / f"{n}.informe_ia.txt").exists():
+            return "listo"
+        return "nuevo"
+
+    @staticmethod
+    def _motivo_estado(actual, solo_estado):
+        if solo_estado is None or actual == solo_estado:
+            return None
+        if solo_estado == "listo":
+            if actual == "revisado":
+                return "Ya fue revisado y guardado."
+            if actual in ("en cola", "transcribiendo", "en pausa", "generando"):
+                return "Se está procesando ahora: esperá a que termine para borrarlo."
+            return "Ya no tiene la etiqueta «para revisar»."
+        return "Ya no está revisado."
+
+    def borrar_caso(self, n, quien=LOCAL, remoto=False, solo_estado=None):
         """Borra el caso: audio, archivos de revisión y Word. Lo aprendido (ejemplos, historial, correcciones)
-        se conserva. Devuelve None si salió bien o el motivo por el que no se borró."""
+        se conserva. Si se indica `solo_estado`, comprueba que siga en ese estado antes de borrarlo.
+        Devuelve None si salió bien o el motivo por el que no se borró."""
         motivo = self.puede_borrar(n, quien, remoto)
         if motivo:
             return motivo
@@ -69,6 +95,8 @@ class Borrado:
             or (self.informes / f"{n}.docx").exists()
         )
         if not hay:
+            if solo_estado is not None:
+                return "Ese informe ya no existe."
             if self.proc.duradera is not None and self.proc.duradera.obtener(n) is not None:
                 restos = [self.informes / f"{n}.docx.borrando"] + [
                     self.casos.nuevos / f"{n}{e}.borrando" for e in EXT_AUDIO
@@ -92,6 +120,13 @@ class Borrado:
         with self.proc.lock:  # que el trabajador no lo empiece justo ahora
             if self.proc.estado.get(n, {}).get("estado") in ("transcribiendo", "generando"):
                 return "Se está procesando ahora: esperá a que termine para borrarlo."
+            otro = self.remoto.bloqueado_por(n, quien)
+            if otro:
+                return f"Lo está revisando {otro}."
+            if solo_estado is not None:
+                motivo_estado = self._motivo_estado(self._estado_actual_bloqueado(n), solo_estado)
+                if motivo_estado:
+                    return motivo_estado
             previo_duradero = self.proc.duradera.preparar_borrado(n) if self.proc.duradera is not None else None
             self.proc.borrados.add(n)
             previo = dict(self.proc.estado.get(n, {}))

@@ -10,13 +10,13 @@ a las entradas fechadas. Ver [docs/versiones.md](docs/versiones.md).
 
 ### App
 
-#### Quitado
-- Editor/transcriptor: se retiraron las barras verticales del margen izquierdo en las líneas del informe para no tapar el inicio del texto (#74).
+#### Agregado
+- Lista de informes: botón «Borrar «para revisar»» para borrar en bloque los estudios pendientes de revisión, mostrando la cantidad y pidiendo confirmación (#82).
 
 ### Servidor
 
-#### Quitado
-- Página principal: sin barras verticales en el margen izquierdo del editor (#74), ver App.
+#### Agregado
+- Página principal y `POST /api/borrar`: borrado en bloque de estudios con etiqueta «para revisar» verificando que sigan en ese estado y respetando permisos y bloqueos (#82).
 
 ## [App 1.31] — 2026-11-18
 

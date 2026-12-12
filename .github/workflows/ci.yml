@@ -62,7 +62,7 @@ jobs:
       - name: Regresión de navegador
         shell: pwsh
         run: |
-          foreach ($prueba in @('borradores','editor_word','revision_word','volumen','medicos','usuarios','orden_inicio')) {
+          foreach ($prueba in @('borradores','editor_word','revision_word','volumen','medicos','usuarios','orden_inicio','borrado_revisar')) {
             node "pruebas/$prueba.cjs"
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
           }

@@ -147,25 +147,37 @@ async function dejarCasoAbierto(){                 // cierra el caso abierto sin
   mostrar('vacio'); document.querySelectorAll('#casos li').forEach(li => li.classList.remove('sel'));
   { const rv = tomarRev(); try { await api('/api/caso/soltar', {nombre: n, rev: rv}); } catch(e){ revPend += rv; soltarCaso(n); } }
 }
-async function borrarCasos(cs){
+async function borrarCasos(cs, opciones = {}){
   cs = cs.filter(Boolean); if(!cs.length) return;
+  const soloEstado = opciones.soloEstado || null, bloqueRevisar = soloEstado === 'listo';
   const uno = cs.length === 1, c = cs[0], nom = x => esc(x.paciente || x.titulo || x.nombre);
   const pend = cs.filter(x => x.estado !== 'revisado');
-  let html = uno
-    ? `<p>Se borran el audio, el informe y el Word de <b>${nom(c)}</b>${c.estudios ? ' (' + esc(c.estudios) + ')' : ''}.</p>`
-    : `<p>Se borran el audio, el informe y el Word de estos <b>${cs.length} informes</b> ya revisados:</p><ul>${cs.map(x => '<li>' + nom(x) + (x.estudios ? ' · ' + esc(x.estudios) : '') + '</li>').join('')}</ul>`;
-  if(pend.length) html += uno
+  const items = `<ul>${cs.map(x => '<li>' + nom(x) + (x.estudios ? ' · ' + esc(x.estudios) : '') + '</li>').join('')}</ul>`;
+  let html = bloqueRevisar
+    ? `<p>Se borran el audio y el informe de ${uno ? '<b>1 estudio</b>' : `estos <b>${cs.length} estudios</b>`} con la etiqueta «para revisar»:</p>${items}`
+    : uno
+      ? `<p>Se borran el audio, el informe y el Word de <b>${nom(c)}</b>${c.estudios ? ' (' + esc(c.estudios) + ')' : ''}.</p>`
+      : `<p>Se borran el audio, el informe y el Word de estos <b>${cs.length} informes</b> ya revisados:</p>${items}`;
+  if(bloqueRevisar) html += `<p class="cf-pend"><b>${uno ? 'Este estudio todavía no se guardó.' : 'Estos estudios todavía no se guardaron.'}</b> ${uno ? 'Si lo borrás, se pierde lo que corregiste' : 'Si los borrás, se pierden los cambios sin guardar'} y no se ${uno ? 'va' : 'van'} a poder recuperar.</p>`;
+  else if(pend.length) html += uno
     ? `<p class="cf-pend"><b>${c.estado==='listo' ? 'Este informe todavía no se guardó.' : c.estado==='error' ? 'Este audio no se pudo procesar.' : 'Este audio todavía no tiene informe.'}</b> Si lo borrás, se pierde${c.estado==='listo' ? ' lo que corregiste' : ''} y no se va a poder recuperar.</p>`
     : `<p class="cf-pend"><b>${pend.length === 1 ? '1 todavía no se guardó' : pend.length + ' todavía no se guardaron'}.</b> Si los borrás, se pierden.</p>`;
-  html += '<p>Lo que la IA aprendió de tus correcciones se conserva. <b>No se puede deshacer.</b></p>';
-  if(!await confirmar(uno ? 'Borrar «' + (c.paciente || c.titulo || c.nombre) + '»' : `Borrar ${cs.length} informes revisados`,
-                      html, uno ? 'Borrar' : `Borrar ${cs.length}`)) return;
+  html += bloqueRevisar
+    ? '<p>Los estudios con otras etiquetas y lo que la IA aprendió de tus correcciones se conservan. <b>No se puede deshacer.</b></p>'
+    : '<p>Lo que la IA aprendió de tus correcciones se conserva. <b>No se puede deshacer.</b></p>';
+  const titulo = bloqueRevisar
+    ? (uno ? 'Borrar 1 estudio para revisar' : `Borrar ${cs.length} estudios para revisar`)
+    : (uno ? 'Borrar «' + (c.paciente || c.titulo || c.nombre) + '»' : `Borrar ${cs.length} informes revisados`);
+  if(!await confirmar(titulo, html, uno ? 'Borrar' : `Borrar ${cs.length}`)) return;
   if(cs.some(x => x.nombre === actual)) { try { await dejarCasoAbierto(); } catch(e){ toast(e.message); return; } }
   let r;
-  try { r = await api('/api/borrar', {nombres: cs.map(x => x.nombre)}); }
+  try {
+    const cuerpo = {nombres: cs.map(x => x.nombre), ...(soloEstado ? {solo_estado: soloEstado} : {})};
+    r = await api('/api/borrar', cuerpo);
+  }
   catch(e){ toast(e.message, [], 8000); cargarLista(); return; }
   const ok = r.borrados.length, mal = r.fallidos || [];
-  const hecho = ok === 1 ? (uno ? 'Informe borrado.' : 'Se borró 1 informe.') : `Se borraron ${ok} informes.`;
+  const hecho = ok === 1 ? (uno && !bloqueRevisar ? 'Informe borrado.' : 'Se borró 1 informe.') : `Se borraron ${ok} informes.`;
   if(mal.length) toast((ok ? hecho + ' ' : '') + (mal.length === 1 ? mal[0].error : `${mal.length} no se pudieron borrar: ${mal[0].error}`), [], 9000);
   else toast(hecho);
   cargarLista();

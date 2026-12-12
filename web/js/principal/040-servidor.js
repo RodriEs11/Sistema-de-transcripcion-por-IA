@@ -69,11 +69,18 @@ async function cargarListaActual(){
   armarVacio(lista, j.casos);
   actualizarRiel(lista);
   const rev = lista.filter(c => c.estado==='revisado' && c.puede_borrar && !c.bloqueado_por);
-  $('#limpiar').hidden = !rev.length;
-  if(rev.length){ const bl = $('#bLimpiar');
+  const porRev = lista.filter(c => c.estado==='listo' && c.puede_borrar && !c.bloqueado_por);
+  $('#limpiar').hidden = !rev.length && !porRev.length;
+  const bl = $('#bLimpiar'); bl.hidden = !rev.length;
+  if(rev.length){
     bl.innerHTML = TACHO + (MI.remoto ? 'Borrar revisados de esta PC · ' : 'Borrar revisados · ') + rev.length;
     bl.title = 'Borra los informes ya guardados' + (MI.remoto ? ' que llegaron desde esta PC' : '') + ' (audio, informe y Word). Lo que aprendió la IA se conserva.';
-    bl.onclick = () => borrarCasos(rev); }
+    bl.onclick = () => borrarCasos(rev, {soloEstado: 'revisado'}); }
+  const br = $('#bLimpiarRevisar'); br.hidden = !porRev.length;
+  if(porRev.length){
+    br.innerHTML = TACHO + (MI.remoto ? 'Borrar «para revisar» de esta PC · ' : 'Borrar «para revisar» · ') + porRev.length;
+    br.title = 'Borra los estudios con la etiqueta «para revisar»' + (MI.remoto ? ' que llegaron desde esta PC' : '') + ' (audio e informe). Los demás estudios y lo que aprendió la IA se conservan.';
+    br.onclick = () => borrarCasos(porRev, {soloEstado: 'listo'}); }
   const ul = $('#casos'); ul.innerHTML = '';
   if(!lista.length){
     ul.innerHTML = '<li class="vacia">' + (filtro==='mia'

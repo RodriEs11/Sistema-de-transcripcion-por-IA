@@ -6,6 +6,7 @@ import urllib.parse
 from transcripcion.base import registro as L
 from transcripcion.casos import borradores as BOR
 from transcripcion.casos import paciente as PAC
+from transcripcion.casos.borrado import ESTADOS_FILTRO_BORRADO
 
 
 def word(h, pedido):
@@ -89,18 +90,21 @@ def vista_previa(h, pedido):
 
 
 def borrar(h, pedido):
-    """POST /api/borrar. Uno o varios casos: {"nombres": [...]}."""
+    """POST /api/borrar. Uno o varios casos: {"nombres": [...], "solo_estado": "listo"|"revisado"?}."""
     sis = h.sis
     datos = pedido.datos
     nombres = datos.get("nombres") or ([datos["nombre"]] if datos.get("nombre") else [])
     if not isinstance(nombres, list) or not nombres or len(nombres) > 500:
         return h._json({"error": "No hay informes para borrar"}, 400)
+    solo_estado = datos.get("solo_estado")
+    if solo_estado is not None and solo_estado not in ESTADOS_FILTRO_BORRADO:
+        return h._json({"error": "Estado de borrado inválido"}, 400)
     ok, mal = [], []
     for x in dict.fromkeys(str(v) for v in nombres):
         if not h._nombre_valido(x):
             mal.append({"nombre": x, "error": "nombre inválido"})
             continue
-        err = sis.borrado.borrar_caso(x, h.pc, h.remoto)
+        err = sis.borrado.borrar_caso(x, h.pc, h.remoto, solo_estado=solo_estado)
         (mal.append({"nombre": x, "error": err}) if err else ok.append(x))
     if len(ok) > 1:
         L.ok(
