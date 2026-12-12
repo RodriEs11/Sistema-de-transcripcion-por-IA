@@ -8,6 +8,11 @@ a las entradas fechadas. Ver [docs/versiones.md](docs/versiones.md).
 
 ## Sin publicar
 
+### Servidor
+
+#### Cambiado
+- Los informes nuevos cierran con «Lo saluda atentamente.» en el editor y en el Word (#79).
+
 ## [App 1.31] — 2026-11-18
 
 Acompaña al Servidor 2026.11.18.
