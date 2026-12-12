@@ -8,6 +8,16 @@ a las entradas fechadas. Ver [docs/versiones.md](docs/versiones.md).
 
 ## Sin publicar
 
+### App
+
+#### Quitado
+- Editor/transcriptor: se retiraron las barras verticales del margen izquierdo en las líneas del informe para no tapar el inicio del texto (#74).
+
+### Servidor
+
+#### Quitado
+- Página principal: sin barras verticales en el margen izquierdo del editor (#74), ver App.
+
 ## [App 1.31] — 2026-11-18
 
 Acompaña al Servidor 2026.11.18.

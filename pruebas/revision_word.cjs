@@ -128,9 +128,34 @@ const server=http.createServer((req,res)=>{
     for(let i=0;i<15;i++)await page.keyboard.press('F4');
     assert.equal(await page.evaluate(()=>audio.playbackRate),2.5);
     assert.equal(await page.evaluate(()=>leerLS('velUltima')),'2.5');
-    // Cursor -> tramo del dictado, y audio -> línea del documento.
+    // Cursor -> tramo del dictado, y audio -> línea del documento sin barra lateral superpuesta (#74).
     await page.evaluate(()=>{restaurarSel({a:{k:2,o:3},b:{k:2,o:3}});seguirCursor();marcarLineaSonando(1);});
     assert(await page.locator('#dictado .eco').count()>0);assert(await page.locator('#vpHojas p.sonando').count()>0);
+    const barrasLaterales = await page.evaluate(() => {
+      const vp = getComputedStyle(document.querySelector('#vpHojas p.sonando'));
+      const ln = document.querySelector('#editor .ln.sonando');
+      const edSon = getComputedStyle(ln);
+      const prov = document.createElement('div');
+      prov.className = 'ln l-plantilla';
+      editor.appendChild(prov);
+      const edPl = getComputedStyle(prov);
+      const pl = {borde: edPl.borderLeftWidth, margen: edPl.marginLeft, sombra: edPl.boxShadow};
+      prov.className = 'ln l-verificar';
+      const edVf = getComputedStyle(prov);
+      const vf = {borde: edVf.borderLeftWidth, margen: edVf.marginLeft, sombra: edVf.boxShadow};
+      prov.remove();
+      return {
+        vp: {borde: vp.borderLeftWidth, sombra: vp.boxShadow},
+        edSon: {borde: edSon.borderLeftWidth, margen: edSon.marginLeft, sombra: edSon.boxShadow},
+        pl, vf
+      };
+    });
+    assert.deepEqual(barrasLaterales.vp, {borde: '0px', sombra: 'none'});
+    assert.deepEqual(barrasLaterales.edSon, {borde: '0px', margen: '0px', sombra: 'none'});
+    assert.deepEqual(barrasLaterales.pl, {borde: '0px', margen: '0px', sombra: 'none'});
+    assert.equal(barrasLaterales.vf.borde, '0px');
+    assert.equal(barrasLaterales.vf.margen, '0px');
+    assert(!barrasLaterales.vf.sombra.includes('3px 0px'));
     // F2 selecciona una marca en la hoja visible; F10 la resuelve en ambos modelos.
     await page.keyboard.press('F2');assert.equal(await page.evaluate(()=>getSelection().toString()),'dudoso');
     await page.waitForFunction(()=>document.querySelector('#explica').style.display==='block');
