@@ -8,15 +8,32 @@ a las entradas fechadas. Ver [docs/versiones.md](docs/versiones.md).
 
 ## Sin publicar
 
-### App
+## [App 1.32] — 2026-12-12
 
-#### Agregado
+Acompaña al Servidor 2026.12.1.
+
+### Agregado
 - Lista de informes: botón «Borrar «para revisar»» para borrar en bloque los estudios pendientes de revisión, mostrando la cantidad y pidiendo confirmación (#82).
 
-### Servidor
+### Cambiado
+- Editor/transcriptor: el reproductor muestra la duración total del audio al abrir o cambiar de estudio, antes de pulsar reproducir (#77).
 
-#### Agregado
+### Quitado
+- Editor/transcriptor: se retiraron las barras verticales del margen izquierdo en las líneas del informe para no tapar el inicio del texto (#74).
+
+## [Servidor 2026.12.1] — 2026-12-12
+
+Acompaña a la App 1.32.
+
+### Agregado
 - Página principal y `POST /api/borrar`: borrado en bloque de estudios con etiqueta «para revisar» verificando que sigan en ese estado y respetando permisos y bloqueos (#82).
+
+### Cambiado
+- Los informes nuevos cierran con «Lo saluda atentamente.» en el editor y en el Word (#79).
+- Página principal: duración total del audio visible antes de reproducir (#77), ver App.
+
+### Quitado
+- Página principal: sin barras verticales en el margen izquierdo del editor (#74), ver App.
 
 ## [App 1.31] — 2026-11-18
 
