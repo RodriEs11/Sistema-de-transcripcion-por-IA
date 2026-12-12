@@ -9,12 +9,19 @@ const palabras=['Hallazgo','dudoso','de','prueba.'].map((p,i)=>({p:p+' ',n:p.toL
 const lineas=[{segs:[{t:'Informe ficticio'}]}, {segs:[{t:''}]},
   {segs:[{t:'Hallazgo '},{t:'dudoso',tipo:'dudoso',motivo:'Verificar el dictado ficticio',seg:.4},{t:' de prueba.'}]},
   {segs:[{t:'Cierre ficticio.'}]}];
-const wav=Buffer.alloc(44+16000*2*10);
-wav.write('RIFF');wav.writeUInt32LE(wav.length-8,4);wav.write('WAVEfmt ',8);wav.writeUInt32LE(16,16);
-wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22);wav.writeUInt32LE(16000,24);wav.writeUInt32LE(32000,28);
-wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34);wav.write('data',36);wav.writeUInt32LE(wav.length-44,40);
+function crearWav(segundos,sr=16000){
+  const b=Buffer.alloc(44+sr*2*segundos);
+  b.write('RIFF');b.writeUInt32LE(b.length-8,4);b.write('WAVEfmt ',8);b.writeUInt32LE(16,16);
+  b.writeUInt16LE(1,20);b.writeUInt16LE(1,22);b.writeUInt32LE(sr,24);b.writeUInt32LE(sr*2,28);
+  b.writeUInt16LE(2,32);b.writeUInt16LE(16,34);b.write('data',36);b.writeUInt32LE(b.length-44,40);
+  return b;
+}
+const wavs={'caso-uno':crearWav(10),'caso-dos':crearWav(25),'caso-tres':crearWav(222,8000)};
+const durs={'caso-uno':10,'caso-dos':25,'caso-tres':222};
 const server=http.createServer((req,res)=>{
   if(req.url.startsWith('/audio/')){
+    const nombre=decodeURIComponent(req.url.slice(7));
+    const wav=wavs[nombre]||wavs['caso-uno'];
     res.setHeader('Content-Type','audio/wav');res.setHeader('Accept-Ranges','bytes');
     const range=/bytes=(\d+)-(\d*)/.exec(req.headers.range||'');
     if(range){
@@ -38,8 +45,8 @@ const server=http.createServer((req,res)=>{
       if(u.pathname==='/api/mi_pc')r={pc:'Servidor',remoto:false,medico:''};
       if(u.pathname==='/api/medicos')r={medicos:[]};
       if(u.pathname==='/api/formato')r={palabras_titulo:['rx'],negrita_titulos:true,prefijos:[],exactas:[]};
-      if(u.pathname==='/api/caso')r={nombre,titulo:nombre,paciente:'Caso ficticio',palabras,lineas,omisiones:[],omisiones_ok:[],estudios_nuevos:[],borrador:guardados.get(nombre)?.html||null};
-      if(u.pathname==='/api/onda')r={dur:10,picos:Array(1600).fill(25)};
+      if(u.pathname==='/api/caso')r={nombre,titulo:nombre,paciente:'Caso ficticio',dur:nombre==='caso-tres'?222:null,palabras,lineas,omisiones:[],omisiones_ok:[],estudios_nuevos:[],borrador:guardados.get(nombre)?.html||null};
+      if(u.pathname==='/api/onda')r={dur:durs[nombre]||10,picos:Array(1600).fill(25)};
       if(u.pathname==='/api/vista_previa')r={pagina,fuente:'Tahoma',tamano:12,encabezado:configuracion.lineas_vacias_para_encabezado,parrafos:d.texto.split('\n').map(t=>{
         if(!t)return null;const f=guardados.get(nombre)?.formato?.parrafos.find(p=>p.t===t);return {t,b:false,a0:'',a:f?.a||'',r:f?.r||null};
       })};
@@ -50,6 +57,9 @@ const server=http.createServer((req,res)=>{
     await page.goto(`http://127.0.0.1:${server.address().port}`);await page.waitForFunction(()=>typeof FMT!=='undefined');
     await page.evaluate(()=>abrirCaso2('caso-uno'));
     await page.waitForFunction(()=>audio.readyState>=2);
+    // La duración total del audio se ve al abrir el estudio, antes de pulsar Play (#77).
+    assert(await page.evaluate(()=>audio.paused));
+    assert.equal(await page.locator('#tiempo').textContent(),'0:00 / 0:10');
     const ondaCache = await page.evaluate(async()=>{
       const original=pintarFondoOnda;let dibujos=0;
       pintarFondoOnda=(...args)=>{dibujos++;return original(...args);};
@@ -128,9 +138,34 @@ const server=http.createServer((req,res)=>{
     for(let i=0;i<15;i++)await page.keyboard.press('F4');
     assert.equal(await page.evaluate(()=>audio.playbackRate),2.5);
     assert.equal(await page.evaluate(()=>leerLS('velUltima')),'2.5');
-    // Cursor -> tramo del dictado, y audio -> línea del documento.
+    // Cursor -> tramo del dictado, y audio -> línea del documento sin barra lateral superpuesta (#74).
     await page.evaluate(()=>{restaurarSel({a:{k:2,o:3},b:{k:2,o:3}});seguirCursor();marcarLineaSonando(1);});
     assert(await page.locator('#dictado .eco').count()>0);assert(await page.locator('#vpHojas p.sonando').count()>0);
+    const barrasLaterales = await page.evaluate(() => {
+      const vp = getComputedStyle(document.querySelector('#vpHojas p.sonando'));
+      const ln = document.querySelector('#editor .ln.sonando');
+      const edSon = getComputedStyle(ln);
+      const prov = document.createElement('div');
+      prov.className = 'ln l-plantilla';
+      editor.appendChild(prov);
+      const edPl = getComputedStyle(prov);
+      const pl = {borde: edPl.borderLeftWidth, margen: edPl.marginLeft, sombra: edPl.boxShadow};
+      prov.className = 'ln l-verificar';
+      const edVf = getComputedStyle(prov);
+      const vf = {borde: edVf.borderLeftWidth, margen: edVf.marginLeft, sombra: edVf.boxShadow};
+      prov.remove();
+      return {
+        vp: {borde: vp.borderLeftWidth, sombra: vp.boxShadow},
+        edSon: {borde: edSon.borderLeftWidth, margen: edSon.marginLeft, sombra: edSon.boxShadow},
+        pl, vf
+      };
+    });
+    assert.deepEqual(barrasLaterales.vp, {borde: '0px', sombra: 'none'});
+    assert.deepEqual(barrasLaterales.edSon, {borde: '0px', margen: '0px', sombra: 'none'});
+    assert.deepEqual(barrasLaterales.pl, {borde: '0px', margen: '0px', sombra: 'none'});
+    assert.equal(barrasLaterales.vf.borde, '0px');
+    assert.equal(barrasLaterales.vf.margen, '0px');
+    assert(!barrasLaterales.vf.sombra.includes('3px 0px'));
     // F2 selecciona una marca en la hoja visible; F10 la resuelve en ambos modelos.
     await page.keyboard.press('F2');assert.equal(await page.evaluate(()=>getSelection().toString()),'dudoso');
     await page.waitForFunction(()=>document.querySelector('#explica').style.display==='block');
@@ -174,8 +209,18 @@ const server=http.createServer((req,res)=>{
     assert(await page.evaluate(()=>VP.parrafos[3].t.startsWith('Texto expandido ')));
     assert(await page.evaluate(()=>VP.parrafos[3].r.some(r=>r.i)));
     await page.evaluate(()=>guardarFormato(true));
-    // Cambiar de caso no pierde el formato; vuelve a abrirse integrado, sin F9.
-    await page.evaluate(()=>abrirCaso2('caso-dos'));await page.evaluate(()=>abrirCaso2('caso-uno'));
+    // Cambiar de caso no pierde el formato, actualiza la duración antes de Play y vuelve a abrirse integrado, sin F9.
+    await page.evaluate(()=>abrirCaso2('caso-dos'));
+    await page.waitForFunction(()=>audio.readyState>=2 && Math.abs(audio.duration-25)<0.2);
+    assert(await page.evaluate(()=>audio.paused));
+    assert.equal(await page.locator('#tiempo').textContent(),'0:00 / 0:25');
+    await page.evaluate(()=>abrirCaso2('caso-tres'));
+    await page.waitForFunction(()=>audio.readyState>=2 && Math.abs(audio.duration-222)<0.2);
+    assert(await page.evaluate(()=>audio.paused));
+    assert.equal(await page.locator('#tiempo').textContent(),'0:00 / 3:42');
+    await page.evaluate(()=>abrirCaso2('caso-uno'));
+    await page.waitForFunction(()=>audio.readyState>=2 && Math.abs(audio.duration-10)<0.2);
+    assert.equal(await page.locator('#tiempo').textContent(),'0:00 / 0:10');
     assert(await page.evaluate(()=>VP.parrafos[2].r.some(r=>r.b)));
     assert(await page.evaluate(()=>textoFinal().includes('Texto expandido')));
     assert(await page.locator('#vp').evaluate(e=>!e.classList.contains('ampliado')));
@@ -266,6 +311,8 @@ const server=http.createServer((req,res)=>{
     await page.locator('#cfgAtajosRestablecer').click();
     assert.equal(await page.locator('#atajo-play').inputValue(),'F5');
     await page.locator('#cfgListo').click();
+    await page.evaluate(()=>cerrarCaso(true));
+    await page.waitForFunction(()=>$('#tiempo').textContent==='0:00 / 0:00');
     assert.deepEqual(errores,[]);
     console.log('OK: atajos configurables, saltos, velocidad y límites, persistencia, menú sin cierre, selección, copiar/pegar, editor y audio.');
   }finally{await browser.close();}

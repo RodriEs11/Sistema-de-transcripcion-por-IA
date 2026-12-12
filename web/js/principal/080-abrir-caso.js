@@ -19,7 +19,9 @@ async function abrirCaso2(n){
   let c; try{ c = await api('/api/caso?nombre='+encodeURIComponent(n)); }catch(e){ if(actual!==n) soltarCaso(n); toast('No se pudo abrir el caso: ' + e.message); return; }
   if(actual && borradorPendiente()){ if(actual!==n) soltarCaso(n); toast('Hay cambios nuevos sin guardar. Conservamos el estudio actual.'); return; }
   if(actual && actual!==n) soltarCaso(actual);
-  actual = n; palabras = c.palabras; activa = null;
+  actual = n; palabras = c.palabras; activa = null; onda = null;
+  durCaso = c.tiene_audio !== false && isFinite(c.dur) && c.dur > 0 ? c.dur : 0;
+  audioListo = false;
   $('#bBorrarCaso').hidden = !((casosCache.find(x => x.nombre===n) || {}).puede_borrar);
   document.querySelectorAll('#casos li').forEach(li => li.classList.toggle('sel', li.dataset.n===n));
   mostrar('caso'); requestAnimationFrame(ajustarBarra); llenarMedicos($('#medCaso'), c.medico, 'Médico: sin especificar');
@@ -29,6 +31,7 @@ async function abrirCaso2(n){
   ponerTitulo(c.paciente, c.titulo || (casosCache.find(x => x.nombre===n) || {}).titulo || n, c.revisado, {estudios: c.estudios, dur: c.dur});
   if(PREF.leer('velInicial')) $('#vel').value = PREF.leer('velInicial');      // Configuración → velocidad al abrir
   audio.src = '/audio/' + encodeURIComponent(n); audio.playbackRate = +$('#vel').value;
+  actualizarTiempo();
   ocultarExplica(); reiniciarSync();
   if(c.borrador != null){ editor.innerHTML = c.borrador; adaptarBorrador(); } else armarEditor(c.lineas);
   armarDictado(c.palabras);

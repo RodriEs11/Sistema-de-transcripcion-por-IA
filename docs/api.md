@@ -23,7 +23,7 @@ Los casos se identifican con el parámetro o campo `nombre` (validado: sin rutas
 | Método | Ruta | Descripción |
 |---|---|---|
 | GET | `/api/casos` | Lista de casos con estado, avisos, paciente, estudios, duración y permisos |
-| GET | `/api/caso?nombre=` | Caso completo: dictado con palabras y tiempos, informe/borrador, marcas, avisos |
+| GET | `/api/caso?nombre=` | Caso completo: dictado con palabras y tiempos, informe/borrador, marcas, avisos. Los informes recién generados incluyen el cierre «Lo saluda atentamente.». |
 | GET | `/api/onda?nombre=` | Picos de la forma de onda |
 | GET | `/api/word?nombre=` | Descarga del Word generado |
 | POST | `/api/subir` | Subida de un audio desde la interfaz |

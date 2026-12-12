@@ -9,6 +9,7 @@ from transcripcion.conocimiento import archivos as CON
 from transcripcion.conocimiento import medicos as MED
 from transcripcion.conocimiento import plantillas as PL
 from transcripcion.ia import ejemplos as EJEM
+from transcripcion.ia.cierre import DESPEDIDA, normalizar_cierre
 
 # ------------------------------------------------------------------ prompt
 SISTEMA = """Sos un asistente de transcripción médica de un servicio de diagnóstico por imágenes de Argentina.
@@ -27,7 +28,7 @@ REGLAS:
 
 FORMATO:
 - Título de cada estudio en su propia línea, luego una línea en blanco, luego las viñetas que empiezan con "-" (sin espacio).
-- Línea en blanco entre estudios. Último renglón: "Lo saluda atte."
+- Línea en blanco entre estudios. Último renglón: "{despedida}"
 
 ===== PLANTILLAS =====
 {plantillas}
@@ -54,7 +55,9 @@ def reglas_de(usuario=None):
 def armar_mensajes(dictado, ejemplos, medico=None, sin_estilos=False, usuario=None):
     """usuario: transcriptor con cuyo estilo se arma el informe (plantillas, notas, reglas y correcciones propias)."""
     sis = SISTEMA.format(
-        plantillas=PL.plantillas_relevantes(dictado, medico, sin_estilos, usuario), reglas=reglas_de(usuario)
+        plantillas=PL.plantillas_relevantes(dictado, medico, sin_estilos, usuario),
+        reglas=reglas_de(usuario),
+        despedida=DESPEDIDA,
     )
     # referencias: solo si los ejemplos con dictado no cubren bien este tipo de estudio
     d = PL.categorias(dictado)
@@ -70,7 +73,7 @@ def armar_mensajes(dictado, ejemplos, medico=None, sin_estilos=False, usuario=No
                 "\n===== INFORMES DE REFERENCIA DE ESTE TIPO DE ESTUDIO (sin dictado) =====\n"
                 "Usalos para copiar el formato, el texto fijo y el estilo de las frases. "
                 "NO copies sus hallazgos ni sus medidas: todo hallazgo sale del dictado.\n\n"
-                + "\n\n----------\n\n".join(refs)
+                + "\n\n----------\n\n".join(normalizar_cierre(ref) for ref in refs)
                 + "\n"
             )
     notas = MED.notas_medico(medico, usuario) if medico else ""
@@ -100,6 +103,6 @@ def armar_mensajes(dictado, ejemplos, medico=None, sin_estilos=False, usuario=No
                 + e["dictado"],
             }
         )
-        msgs.append({"role": "assistant", "content": e["informe"].strip()})
+        msgs.append({"role": "assistant", "content": normalizar_cierre(e["informe"].strip())})
     msgs.append({"role": "user", "content": "DICTADO:\n" + dictado})
     return msgs

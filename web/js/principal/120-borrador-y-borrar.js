@@ -71,7 +71,7 @@ async function cerrarCaso(silencioso){
   try { await guardarFormato(true); await guardarBorrador(); }
   catch(e){ toast('No se cerró el estudio: ' + e.message); return false; }
   if(borradorPendiente()){ toast('Hay cambios nuevos sin guardar. Volvé a cerrar el estudio cuando termines de editar.'); return false; }
-  actual = null; activa = null; ocultarExplica(); onda = null;
+  actual = null; activa = null; ocultarExplica(); onda = null; durCaso = 0; audioListo = false;
   { const rv = tomarRev(); try { await api('/api/caso/soltar', {nombre: n, rev: rv}); } catch(e){ revPend += rv; soltarCaso(n); } }
   audio.removeAttribute('src'); audio.load();
   mostrar('vacio');
@@ -142,7 +142,7 @@ function pedirTexto(o){ return modal({...o, campo: true, clase: 'prim'}); }
 async function dejarCasoAbierto(){                 // cierra el caso abierto sin aviso (para poder borrarlo)
   const n = actual; if(!n) return;
   audio.pause(); await guardarBorrador();
-  actual = null; activa = null; ocultarExplica(); onda = null;
+  actual = null; activa = null; ocultarExplica(); onda = null; durCaso = 0; audioListo = false;
   audio.removeAttribute('src'); audio.load();      // suelta el audio para que se pueda borrar
   mostrar('vacio'); document.querySelectorAll('#casos li').forEach(li => li.classList.remove('sel'));
   { const rv = tomarRev(); try { await api('/api/caso/soltar', {nombre: n, rev: rv}); } catch(e){ revPend += rv; soltarCaso(n); } }

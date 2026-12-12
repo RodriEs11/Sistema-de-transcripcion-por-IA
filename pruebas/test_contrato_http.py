@@ -10,6 +10,7 @@ código se reorganiza por dentro: si deja de pasar después de un refactor, camb
 Solo puede cambiar junto con un cambio funcional deliberado (y documentado en docs/api.md).
 """
 import http.client
+from io import BytesIO
 import json
 import os
 from pathlib import Path
@@ -21,6 +22,8 @@ import tempfile
 import time
 import unittest
 import wave
+
+from docx import Document
 
 RAIZ = Path(__file__).resolve().parents[1]
 CASO = "contrato_ficticio"
@@ -202,6 +205,9 @@ class ContratoHTTP(unittest.TestCase):
         texto = json.dumps(d, ensure_ascii=False)
         self.assertIn("Lóbulo derecho", texto)
         self.assertIn("Glándula tiroides", texto)
+        texto_editor = "\n".join("".join(seg["t"] for seg in linea["segs"]) for linea in d["lineas"])
+        self.assertEqual(texto_editor.splitlines()[-1], "Lo saluda atentamente.")
+        self.assertNotIn("Lo saluda atte.", texto_editor)
         st, d = self.pedir("GET", f"/api/onda?nombre={CASO}")
         self.assertEqual(st, 200)
 
@@ -220,7 +226,7 @@ class ContratoHTTP(unittest.TestCase):
         self.assertEqual(st, 400, d)
 
         # Guardar Word: crea el .docx y el caso pasa a revisado
-        st, d = self.pedir("POST", "/api/finalizar", {"nombre": CASO, "texto": INFORME_IA})
+        st, d = self.pedir("POST", "/api/finalizar", {"nombre": CASO, "texto": texto_editor})
         self.assertEqual(st, 200, d)
         self.assertNotIn("error", d)
         self.assertTrue((self.informes / f"{CASO}.docx").exists())
@@ -228,6 +234,8 @@ class ContratoHTTP(unittest.TestCase):
         st, docx = self.pedir("GET", f"/api/word?nombre={CASO}", json_=False)
         self.assertEqual(st, 200)
         self.assertTrue(docx.startswith(b"PK"), "el Word descargado no es un .docx")
+        parrafos = [p.text for p in Document(BytesIO(docx)).paragraphs if p.text.strip()]
+        self.assertEqual(parrafos[-1], "Lo saluda atentamente.")
 
         # Validación de nombres: nada de rutas
         st, _ = self.pedir("GET", "/api/caso?nombre=../configuracion")

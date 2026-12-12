@@ -133,12 +133,12 @@ function armarAvisoEstilo(c){
 $('#bRegenMio').onclick = async () => {
   if(!await confirmar('¿Regenerar el informe con tu estilo?', '<p>La IA lo vuelve a armar con tus plantillas, tus notas y lo que aprendió de tus correcciones. Se pierden los cambios que hiciste en este informe.</p>', 'Regenerar', 'prim')) return;
   await api('/api/procesar', {nombre: actual});
-  audio.pause(); mostrar('vacio'); soltarCaso(actual); actual = null; cargarLista();
+  audio.pause(); mostrar('vacio'); soltarCaso(actual); actual = null; onda = null; durCaso = 0; audioListo = false; actualizarTiempo(); cargarLista();
   toast('Se está volviendo a armar con tu estilo. Aparece en la lista cuando esté listo.');
 };
 $('#bRegen').onclick = async () => {
   if(!await confirmar('¿Volver a generar el informe con la IA?', '<p>Se pierden los cambios que hiciste en este informe.</p>', 'Regenerar')) return;
   await api('/api/procesar', {nombre: actual});
-  audio.pause(); mostrar('vacio'); soltarCaso(actual); actual = null; cargarLista();
+  audio.pause(); mostrar('vacio'); soltarCaso(actual); actual = null; onda = null; durCaso = 0; audioListo = false; actualizarTiempo(); cargarLista();
 };
 
