@@ -8,10 +8,15 @@ a las entradas fechadas. Ver [docs/versiones.md](docs/versiones.md).
 
 ## Sin publicar
 
+### App
+
+#### Cambiado
+- Editor/transcriptor: el reproductor muestra la duración total del audio al abrir o cambiar de estudio, antes de pulsar reproducir (#77).
+
 ### Servidor
 
 #### Cambiado
-- Los informes nuevos cierran con «Lo saluda atentamente.» en el editor y en el Word (#79).
+- Página principal: duración total del audio visible antes de reproducir (#77), ver App.
 
 ## [App 1.31] — 2026-11-18
 

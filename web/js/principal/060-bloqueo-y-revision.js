@@ -15,7 +15,7 @@ function casoLiberado(){
     return; // no destruir texto local que aún no fue confirmado
   }
   audio.pause(); clearTimeout(tBorrador);
-  actual = null; activa = null; ocultarExplica(); onda = null;
+  actual = null; activa = null; ocultarExplica(); onda = null; durCaso = 0; audioListo = false;
   audio.removeAttribute('src'); audio.load();
   mostrar('vacio');
   document.querySelectorAll('#casos li').forEach(li => li.classList.remove('sel'));
