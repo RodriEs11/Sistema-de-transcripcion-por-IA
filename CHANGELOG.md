@@ -10,13 +10,13 @@ a las entradas fechadas. Ver [docs/versiones.md](docs/versiones.md).
 
 ### App
 
-#### Cambiado
-- Editor/transcriptor: el reproductor muestra la duración total del audio al abrir o cambiar de estudio, antes de pulsar reproducir (#77).
+#### Quitado
+- Editor/transcriptor: se retiraron las barras verticales del margen izquierdo en las líneas del informe para no tapar el inicio del texto (#74).
 
 ### Servidor
 
-#### Cambiado
-- Página principal: duración total del audio visible antes de reproducir (#77), ver App.
+#### Quitado
+- Página principal: sin barras verticales en el margen izquierdo del editor (#74), ver App.
 
 ## [App 1.31] — 2026-11-18
 
