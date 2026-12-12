@@ -106,6 +106,12 @@ class EntornoPruebas(unittest.TestCase):
         d = self.destino / "cliente"
         self.assertEqual(r["app"], list(E.BIBLIOTECAS_APP) + ["runtimes"])
         self.assertTrue((d / E.PERFIL_APP).exists())
+        self.assertTrue((d / E.LANZADOR_APP_LIMITADA).exists())
+        bat_lim = (d / E.LANZADOR_APP_LIMITADA).read_text(encoding="utf-8")
+        self.assertIn("lanzar_app_limitada.ps1", bat_lim)
+        self.assertIn("Transcripcion.exe", bat_lim)
+        from transcripcion.operacion import app_cliente as AC
+        self.assertFalse(AC._ofrecido(E.LANZADOR_APP_LIMITADA))
         self.assertTrue((d / "runtimes" / "win-x64" / "native" / "WebView2Loader.dll").exists())
         # nunca el ejecutable de producción ni el canal secreto que lleva a producción
         self.assertFalse((d / "Transcripcion.exe").exists())
@@ -113,9 +119,11 @@ class EntornoPruebas(unittest.TestCase):
         self.assertEqual(foto(self.prod), antes)
         # en un entorno ya creado: se encuentra la instalación en uso y se vuelve a preparar
         (d / E.PERFIL_APP).unlink()
+        (d / E.LANZADOR_APP_LIMITADA).unlink()
         self.assertEqual(E.origen_del_entorno(self.destino).resolve(), self.prod.resolve())
         E.preparar_app(E.origen_del_entorno(self.destino), self.destino)
         self.assertTrue((d / E.PERFIL_APP).exists())
+        self.assertTrue((d / E.LANZADOR_APP_LIMITADA).exists())
         with self.assertRaises(E.ErrorEntorno):
             E.origen_del_entorno(self.prod)
 

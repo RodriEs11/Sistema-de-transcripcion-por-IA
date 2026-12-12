@@ -52,11 +52,22 @@ $('#volumen').addEventListener('wheel', e => {
 }, {passive: false});
 audio.addEventListener('play', () => { bPlay.classList.add('sonando'); bPlay.setAttribute('aria-label', 'Pausar'); const r = PREF.retroceso(); if(r && Date.now()-ultimaPausa < 60000 && ultimaPausa) audio.currentTime = Math.max(0, audio.currentTime-r); });
 audio.addEventListener('pause', () => { bPlay.classList.remove('sonando'); bPlay.setAttribute('aria-label', 'Reproducir'); ultimaPausa = Date.now(); });
+function duracionAudio(){
+  if(!actual) return 0;
+  if(audioListo && isFinite(audio.duration) && audio.duration > 0) return audio.duration;
+  if(onda && isFinite(onda.dur) && onda.dur > 0) return onda.dur;
+  return durCaso > 0 ? durCaso : 0;
+}
+function actualizarTiempo(){
+  const d = duracionAudio(), t = audioListo ? (audio.currentTime || 0) : 0;
+  $('#tiempo').textContent = mmss(t) + ' / ' + mmss(d);
+  $('#prog').value = d ? Math.min(1000, t / d * 1000) : 0;
+}
 let palActual = -1;
 audio.addEventListener('timeupdate', () => {
   const t = audio.currentTime;
-  $('#tiempo').textContent = mmss(t)+' / '+mmss(audio.duration);
-  if(audio.duration) $('#prog').value = t/audio.duration*1000;
+  if(actual && !audio.paused && audio.readyState >= 1 && isFinite(audio.duration) && audio.duration > 0) audioListo = true;
+  actualizarTiempo();
   let lo=0, hi=palabras.length-1, i=-1;
   while(lo<=hi){ const m=(lo+hi)>>1; if(palabras[m].ini<=t){ i=m; lo=m+1; } else hi=m-1; }
   if(i!==palActual){

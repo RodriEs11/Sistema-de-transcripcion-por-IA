@@ -81,6 +81,17 @@ class LotesTest(unittest.TestCase):
             self.assertEqual(metricas['load_duration_s'],2)
             self.assertEqual(llamada.call_args.args[0]['options'],{'temperature':.1,'num_ctx':12288})
 
+    def test_generacion_unifica_la_despedida(self):
+        cuerpo = "RX DE TORAX\n\n-Hallazgo ficticio."
+        despedida = "Lo saluda atentamente."
+        for cierre in ("", " Lo saluda atte.", "\n\n" + despedida,
+                       "\n\nLo saluda atte.\n\n" + despedida):
+            with self.subTest(cierre=cierre):
+                respuesta = {"message": {"content": cuerpo + cierre}}
+                with patch.object(OLL, "_post", return_value=respuesta):
+                    salida, *_ = OLL.llamar_ia("modelo-ficticio", [])
+                self.assertEqual(salida, cuerpo + "\n\n" + despedida)
+
     def test_banco_reutiliza_e_invalida_ejemplo_editado(self):
         with tempfile.TemporaryDirectory(dir=RESPALDO) as tmp:
             p=Path(tmp);ej=p/'ej';ej.mkdir()

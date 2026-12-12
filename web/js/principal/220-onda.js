@@ -3,9 +3,9 @@
 const cv = $('#onda'), ondaCaja = $('#ondaCaja');
 async function cargarOnda(n){
   onda = null; dibujarOnda();
-  try { const d = await api('/api/onda?nombre=' + encodeURIComponent(n)); if(actual === n){ onda = d; dibujarOnda(); } } catch(e){}
+  try { const d = await api('/api/onda?nombre=' + encodeURIComponent(n)); if(actual === n){ onda = d; actualizarTiempo(); dibujarOnda(); } } catch(e){}
 }
-function durTotal(){ return (isFinite(audio.duration) && audio.duration) || (onda && onda.dur) || (palabras.length ? palabras[palabras.length-1].fin : 0); }
+function durTotal(){ return duracionAudio() || (palabras.length ? palabras[palabras.length-1].fin : 0); }
 function marcadoresOnda(){
   const out = [];
   for(const el of marcasPend()){ const t = tiempoDe(el); if(t == null) continue; const k = tipoDe(el); if(k) out.push({t, el, k, color: TIPOS[k][1]}); }
@@ -193,6 +193,12 @@ document.addEventListener('visibilitychange',()=>{
   cancelAnimationFrame(rafOnda);
   if(!document.hidden && !audio.paused){const ciclo=()=>{dibujarOnda(false);if(!audio.paused && !document.hidden)rafOnda=requestAnimationFrame(ciclo);};rafOnda=requestAnimationFrame(ciclo);}
 });
-audio.addEventListener('loadedmetadata', dibujarOnda);
-audio.addEventListener('emptied', () => { $('#prog').value = 0; $('#tiempo').textContent = '0:00 / 0:00'; });
+function alConocerDuracion(){
+  if(actual && audio.readyState >= 1 && isFinite(audio.duration) && audio.duration > 0) audioListo = true;
+  actualizarTiempo();
+  dibujarOnda();
+}
+audio.addEventListener('loadedmetadata', alConocerDuracion);
+audio.addEventListener('durationchange', alConocerDuracion);
+audio.addEventListener('emptied', () => { audioListo = false; $('#prog').value = 0; actualizarTiempo(); });
 

@@ -21,6 +21,7 @@ from transcripcion.controles import avisos as AV
 from transcripcion.ia import ejemplos as EJEM
 from transcripcion.ia import ollama as OLL
 from transcripcion.ia import prompt as PR
+from transcripcion.ia.cierre import normalizar_cierre
 from transcripcion.procesamiento import cache_transcripcion as CACHE_ASR
 from transcripcion.procesamiento import cola as CP
 from transcripcion.procesamiento import lotes as LOTES
@@ -324,6 +325,7 @@ class Trabajador:
                             fuente = Path(of.read_text(encoding="utf-8").strip()).stem if of.exists() else n
                             salida = self.raiz / "resultados" / "fase2" / "gemma4_12b" / f"{fuente}.json"
                             salida = json.loads(salida.read_text(encoding="utf-8"))["salida"]
+                            salida = normalizar_cierre(salida, agregar=True)
                             time.sleep(float(os.environ.get("SIMULAR_DEMORA", "0")))
                         else:
                             med = self.casos.medico_de(n) or None
