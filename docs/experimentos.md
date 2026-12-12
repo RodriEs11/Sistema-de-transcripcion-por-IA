@@ -87,6 +87,18 @@ con Windows, así que puede abrirse junto a la app de producción sin pisarla. A
 `%TEMP%`** (Opciones → Configuración → Esta PC para activarlo). El archivo no está en el manifiesto de
 actualización, así que nunca llega a las PC.
 
+Para simular una PC del trabajo de bajos recursos (4 núcleos / 4 GB de RAM) sin tocar el ejecutable, usar
+`sistema_pruebas\cliente\iniciar_limitada.bat` (o directamente `herramientas/lanzar_app_limitada.ps1`): ejecuta
+`Transcripcion.exe` y todos sus procesos hijos de WebView2 dentro de un *Job Object* de Windows con tope real de
+CPU, afinidad de núcleos, límite total de RAM y `--disable-gpu`. Al cerrar la app muestra el pico de RAM usado.
+Ejemplo con parámetros a medida:
+
+```powershell
+cliente\iniciar_limitada.bat -Nucleos 4 -VelocidadCpuPorc 35 -RamMB 900 -HeapJsMB 256
+```
+
+`iniciar_limitada.bat` tampoco entra en el manifiesto de actualización.
+
 Para borrar el entorno: cerrar su ventana y eliminar la carpeta `sistema_pruebas` (antes, publicar con
 `git push` lo que se quiera conservar). La instalación en uso no se entera.
 
