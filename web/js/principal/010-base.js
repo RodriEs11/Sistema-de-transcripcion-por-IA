@@ -4,7 +4,7 @@ const audio = $('#audio'), editor = $('#editor'), dict = $('#dictado');
 let omis = [], omisOk = [];
 let actual = null, palabras = [], activa = null, tBorrador = null, ultimaPausa = 0, casosCache = [];
 let explicaDe = null, explicaFija = false, tExplica = null;                 // explicación de la marca
-let onda = null, rafOnda = 0;                                               // forma de onda
+let onda = null, rafOnda = 0, durCaso = 0, audioListo = false;              // forma de onda y duración
 let cacheRango = new Map(), lineaCursor = null, rangoCursor = null, lineaSonando = null, codTok = null;  // sincronización
 
 /* ------------------------------------------------ util */
