@@ -1,7 +1,9 @@
 TRANSCRIPCIÓN · aplicación para las PC del trabajo (info-01, info-02, info-03)
 =============================================================================
 
-Versión actual: 1.32 (2026-12-12).
+Versión actual: 1.33 (2026-12-13).
+1.33 / Servidor 2026.12.2: Podés cerrar estudios sin conexión, recorrer marcas sin iniciar el audio y copiar el
+informe con su formato aunque el foco esté fuera del editor.
 1.32 / Servidor 2026.12.1: Borrado en bloque de estudios «para revisar», duración del audio antes de reproducir,
 editor sin barras laterales y despedida «Lo saluda atentamente.».
 1.31 / Servidor 2026.11.18: Editor renovado: una sola barra arriba, reproductor abajo, botón «Formato» y «Todas bien».
