@@ -38,15 +38,17 @@ Desde App 1.22 / Servidor 2026.10.46, el estado del borrador distingue cambios p
 guardado en curso, confirmación y error. Si falla, conservá el estudio abierto y usá **Reintentar
 guardado**; los fallos transitorios también se reintentan automáticamente. Si otra sesión cambió
 el borrador, preservá tu texto antes de volver a abrir: no se sobrescribe automáticamente.
-**Cerrar estudio** no abandona cambios que no pudieron confirmarse. Para salir de la app o
-actualizarla, cerrá primero el estudio. Ver [persistencia y recuperación](persistencia.md).
+**Cerrar estudio** y **Salir** permiten cerrar en esta PC aunque el servidor no responda.
+Si quedan cambios pendientes, cancelá para conservar el editor y reintentar. Descartarlos puede
+hacer que pierdas lo editado desde el último guardado confirmado. Si no se confirma la liberación,
+otras PC pueden tener que esperar a que venza el bloqueo. Para actualizar, cerrá primero el estudio. Ver [persistencia y recuperación](persistencia.md).
 
 ## Atajos de teclado
 
 | Tecla | Acción |
 |---|---|
-| **F2** | Ir a la siguiente marca: la selecciona, reproduce ese momento y muestra la explicación |
-| **F10** | Aceptar la marca actual (estaba bien) |
+| **F2** | Ir a la siguiente marca: la selecciona, ubica el audio y mantiene la pausa o la reproducción |
+| **F10** | Aceptar la marca actual sin avanzar |
 | **F5** | Reproducir / pausar |
 | **F6** | Volver 3 segundos |
 | **F7** | Adelantar 3 segundos |
@@ -88,7 +90,10 @@ Sin selección, el formato de caracteres se aplica a lo que se escriba a continu
 
 Los cambios se autoguardan y se conservan al generar el Word o usar **Copiar para Word**.
 **Guardar Word y aprender** termina el informe. Las marcas pendientes y sus explicaciones se muestran
-en las propias hojas: **F2** selecciona la siguiente y la escucha; **F10** la da por revisada.
+en las propias hojas: **F2** ubica la siguiente, **F5** reproduce o pausa y **F10** acepta sin avanzar.
+Al pegar dentro de un párrafo se conserva su alineación. Los saltos manuales después de un título
+se conservan al reabrir y exportar. **Copiar** toma la hoja completa con el formato visible aunque
+estés en otro control.
 **F5** reproduce o pausa; **F6** retrocede y **F7** adelanta. El cursor señala el tramo del dictado y **Alt+clic** en una
 línea permite escucharlo. También funcionan las autocorrecciones con formato del Normal.dotm de Word.
 Dentro del editor, **Ctrl+S** aplica subrayado (también **Ctrl+U**). El guardado sigue siendo automático.

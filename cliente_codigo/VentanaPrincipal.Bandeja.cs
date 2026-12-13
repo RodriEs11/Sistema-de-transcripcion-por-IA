@@ -79,14 +79,41 @@ namespace Transcripcion
             catch { return false; } // no cerrar una pantalla cuyo estado no pudimos comprobar
         }
 
+        bool consultandoSalida;
+        async Task<bool> CerrarParaSalir()
+        {
+            if (await PuedeCerrarWeb()) return true;
+            Mostrar();
+            // ExecuteScriptAsync no espera promesas. Comprobar el resultado y el caso antes de salir.
+            var c = web.CoreWebView2;
+            string iniciar = "(()=>{if(typeof cerrarCaso!=='function'||typeof cerrandoCaso==='undefined'||cerrandoCaso||abriendo||document.querySelector('#confirma.abierto'))return false;" +
+                "window.cierreSalida=null;cerrarCaso(false,true).then(ok=>window.cierreSalida=!!ok,()=>window.cierreSalida=false);return true})()";
+            for (int i = 0; i < 100; i++)
+            {
+                var pedido = c.ExecuteScriptAsync(i == 0 ? iniciar : "window.cierreSalida");
+                if (await Task.WhenAny(pedido, Task.Delay(3000)) != pedido) break;
+                string valor = await pedido;
+                if (valor == "false") break;
+                if (i > 0 && valor == "true") return await PuedeCerrarWeb();
+                await Task.Delay(200);
+            }
+            return false;
+        }
+
         async void Salir()
         {
-            if (!await PuedeCerrarWeb())
+            if (consultandoSalida || saliendo) return;
+            consultandoSalida = true;
+            try
             {
-                Mostrar();
-                MostrarAviso("Primero cerrá el estudio", "Usá Cerrar estudio para confirmar que tus cambios quedaron guardados antes de salir.");
-                return;
+                if (!await CerrarParaSalir())
+                {
+                    MostrarAviso("La aplicación sigue abierta", "Revisá el estudio y su guardado antes de volver a salir.");
+                    return;
+                }
             }
+            catch { Mostrar(); return; }
+            finally { consultandoSalida = false; }
             if (cola.Pendientes > 0 &&
                 MessageBox.Show(this, "Hay audios que todavía no llegaron al Servidor. Si salís, se envían la próxima vez que abras la aplicación.\n\n¿Salir igual?",
                     "Transcripción", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;

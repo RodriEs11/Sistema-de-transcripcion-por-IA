@@ -37,7 +37,12 @@ async function pedir(ruta, opciones){
   return j;
 }
 function api(ruta, datos){
-  return pedir(ruta, datos===undefined ? {} : {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(datos)});
+  const opciones = datos===undefined ? {} : {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(datos)};
+  // También se limita la lectura del cuerpo. La cola debe poder continuar tras una caída.
+  if(['/api/borrador','/api/formato_caso','/api/caso/soltar'].includes(ruta))
+    opciones.signal = AbortSignal.timeout(ruta.endsWith('/soltar') ? 2000 : 6000);
+  if(ruta === '/api/vista_previa') opciones.signal = AbortSignal.timeout(15000);
+  return pedir(ruta, opciones);
 }
 function toast(msg, botones=[], ms=4500){
   $('#toastTxt').textContent = msg; const b = $('#toastBtns'); b.innerHTML='';
