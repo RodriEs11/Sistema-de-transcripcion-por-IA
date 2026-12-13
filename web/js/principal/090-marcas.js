@@ -27,12 +27,17 @@ function seleccionar(el, sonar=true){
   if(sonar) escuchar(tiempoDe(el));
   setTimeout(() => { if(activa===el) mostrarExplica(el, true); }, 260);   // después del scroll suave
 }
+let proximaMarca = null;
 function siguiente(dir=1){
   const ms = marcasPend(); if(!ms.length){ toast('No quedan marcas pendientes.'); return; }
   let i = activa ? ms.indexOf(activa) : -1;
   if(i<0 && activa){ i = ms.findIndex(m => activa.compareDocumentPosition(m) & Node.DOCUMENT_POSITION_FOLLOWING) - (dir>0?1:0); }
   i = (i + dir + ms.length) % ms.length;
-  seleccionar(ms[i]);
+  const m = !activa && ms.includes(proximaMarca) ? proximaMarca : ms[i];
+  proximaMarca = null;
+  seleccionar(m, false);
+  const t = tiempoDe(m);
+  if(t != null && audio.src) audio.currentTime = Math.max(0, t);
 }
 function resolver(el){
   if(!el) return;
@@ -65,7 +70,16 @@ async function aceptarTodas(){
 function aceptar(){
   const el = (activa && editor.contains(activa)) ? activa : marcaEnCursor();
   if(!el){ toast('Poné el cursor sobre una marca (o usá ' + atajos.siguiente + ').'); return; }
-  resolver(el); siguiente(1);
+  const ms = marcasPend();
+  proximaMarca = ms[(ms.indexOf(el)+1) % ms.length];
+  const visible = vpAbierta(), s = getSelection();
+  const cursor = !visible && s.rangeCount && editor.contains(s.anchorNode)
+    ? [s.anchorNode, s.anchorOffset, s.focusNode, s.focusOffset] : null;
+  const scroll = editor.scrollTop;
+  resolver(el);
+  if(cursor && cursor[0].isConnected && cursor[2].isConnected){
+    editor.focus({preventScroll:true}); s.setBaseAndExtent(...cursor); editor.scrollTop = scroll;
+  }
 }
 editor.addEventListener('click', e => {
   const m = e.target.closest('mark');

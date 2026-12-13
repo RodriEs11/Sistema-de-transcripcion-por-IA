@@ -34,7 +34,7 @@ def pagina(cfg):
     return p
 
 
-def parrafos_docx(marcado, cfg):
+def parrafos_docx(marcado, cfg, formato=None):
     """Los párrafos tal como quedan en el Word, sin los renglones vacíos del encabezado.
     None = renglón vacío. Lo usan el Word y la vista previa de la interfaz (así son idénticos)."""
     # lineas: sacar vacias repetidas y, si se pide, las vacias entre titulo y texto
@@ -46,7 +46,7 @@ def parrafos_docx(marcado, cfg):
         lineas.append(None if vacia else ln)
     while lineas and lineas[-1] is None:
         lineas.pop()
-    if not cfg["linea_vacia_entre_titulo_y_texto"]:
+    if not cfg["linea_vacia_entre_titulo_y_texto"] and not (formato or {}).get("manual"):
         lineas = [
             x
             for i, x in enumerate(lineas)
@@ -165,7 +165,7 @@ def escribir_docx(marcado, destino, cfg, formato=None):
         doc.add_paragraph()
 
     alinear = {"left": A.LEFT, "center": A.CENTER, "right": A.RIGHT, "justify": A.JUSTIFY}
-    pars = parrafos_docx(marcado, cfg)
+    pars = parrafos_docx(marcado, cfg, formato)
     if formato:
         aplicar_formato(pars, formato)
     for ln in pars:

@@ -25,6 +25,16 @@ class EditorWordTest(unittest.TestCase):
         self.assertAlmostEqual(doc.sections[0].top_margin.cm, 2.5, places=2)
         self.assertEqual(doc.paragraphs[0].text, "Informe ficticio")
 
+    def test_salto_manual_despues_de_titulo(self):
+        cfg = json.loads((Path(__file__).resolve().parents[1] / "configuracion.ejemplo.json").read_text(encoding="utf-8"))
+        cfg["linea_vacia_entre_titulo_y_texto"] = False
+        marcado = [{"segs": [(t, None, None)], "titulo": i == 0, "linea": None}
+                   for i, t in enumerate(["Título", "", "Texto"])]
+        for manual, cantidad in [(False, 2), (True, 3)]:
+            archivo = BytesIO()
+            escribir_docx(marcado, archivo, cfg, {"manual": manual})
+            self.assertEqual(len(Document(archivo).paragraphs), cantidad)
+
     def test_formato_y_a4_en_word(self):
         cfg = {"fuente": "Tahoma", "tamano_fuente": 12, "lineas_vacias_para_encabezado": 6,
                "linea_vacia_entre_titulo_y_texto": True,

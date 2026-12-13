@@ -114,9 +114,10 @@ class Guardado:
         usuario: con el formato del Word propio del transcriptor."""
         _, marcado = self.texto_a_marcado(texto)
         cfg_u = U.cfg_de(self.cfg, usuario)
-        pars = parrafos_docx(marcado, cfg_u)
-        if nombre:
-            aplicar_formato(pars, self.casos.formato_de(nombre))
+        formato = self.casos.formato_de(nombre) if nombre else None
+        pars = parrafos_docx(marcado, cfg_u, formato)
+        if formato:
+            aplicar_formato(pars, formato)
         pars = [
             None
             if p is None
@@ -125,6 +126,7 @@ class Guardado:
         ]
         return {
             "parrafos": pars,
+            **({"manual": True} if (formato or {}).get("manual") else {}),
             "pagina": pagina(cfg_u),
             "fuente": cfg_u["fuente"],
             "tamano": cfg_u["tamano_fuente"],
