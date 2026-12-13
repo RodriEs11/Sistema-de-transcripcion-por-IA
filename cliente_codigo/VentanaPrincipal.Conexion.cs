@@ -58,7 +58,7 @@ namespace Transcripcion
                         Actualizador.Revisar(Config.Url, app["huella"] + "", app.ContainsKey("version") ? app["version"] + "" : "").ContinueWith(_ => { });
                     }
                     Actualizador.EnviarAvisos(Config.Url).ContinueWith(_ => { });
-                    if (urlCargada != Config.Url) await Entrar();
+                    if ((webFalla || web.CoreWebView2 != null) && urlCargada != Config.Url) await Entrar();
                 }
                 else
                 {
