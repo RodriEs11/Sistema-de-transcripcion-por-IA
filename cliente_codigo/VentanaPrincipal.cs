@@ -166,7 +166,6 @@ namespace Transcripcion
                 if (webIniciada) return;
                 webIniciada = true;
                 await IniciarWeb();
-                urlCargada = null;
                 await Entrar();
             };
             FormClosing += (s, e) =>

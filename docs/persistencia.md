@@ -8,8 +8,10 @@ confirmaciones. Las otras etapas de rendimiento se documentan por separado.
 
 La revisión muestra «Cambios sin guardar», «Guardando…», confirmación o error con un botón de
 reintento. Los errores transitorios se reintentan a los 10 s cuando el pedido devuelve un fallo.
-Un pedido aún sin respuesta continúa pendiente; no se presenta como guardado.
-Cerrar estudio o cambiar a otro caso requiere confirmación del guardado. Si llega otra edición
+Las escrituras de borrador y formato se interrumpen a los 6 s sin confirmación.
+Cerrar un caso sin cambios evita otra escritura. La liberación se espera hasta 2 s y, si falla,
+el bloqueo vence por inactividad. Solo el cierre interactivo admite descartar cambios con
+confirmación explícita. Cambiar de caso requiere confirmación del guardado. Si llega otra edición
 mientras se espera, se conserva el caso abierto. Un conflicto con otra sesión exige conservar
 el texto local y resolverlo antes de volver a abrir: no se fuerza el sobrescrito automáticamente.
 
@@ -20,7 +22,8 @@ el beacon de borrador porque no garantizaba orden ni confirmación. El aviso del
 garantiza recuperación frente a un cierre forzado del proceso, apagado o fallo del equipo.
 No se guardan informes clínicos en localStorage para resolver ese problema.
 
-La app 1.22 requiere cerrar el estudio antes de **Salir** o instalar una actualización. Cerrar
+**Salir** pide el cierre interactivo y comprueba el resultado. Con páginas anteriores hay que
+cerrar primero el estudio, igual que para actualizar. Cerrar
 la ventana normalmente sigue ocultándola, conservando la sesión. Una ventana minimizada con
 un estudio abierto ya no se considera segura para actualizar. Si no puede comprobar el estado
 de WebView2, pospone la actualización. No utiliza una espera fija como prueba de guardado.
@@ -62,6 +65,11 @@ de formato conserva su propio indicador y errores: esta etapa no convierte forma
 y Word en una sola transacción de almacenamiento. El formato se publica también con temporal,
 fsync y reemplazo; su respuesta debe confirmar `ok:true`. Una edición nueva durante un envío
 mantiene el estado pendiente en vez de anunciar que todo quedó guardado.
+
+El formato v2 admite el indicador opcional `manual`. Cuando se edita el texto de la hoja A4,
+la vista previa y la exportación respetan los saltos interiores después de títulos. Si falta
+el indicador se conserva la regla configurada. Los servidores anteriores ignoran el campo y
+pueden volver a quitar esos saltos. Los archivos existentes no requieren migración.
 
 ### Recuperación o vuelta a un servidor anterior
 

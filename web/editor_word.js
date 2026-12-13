@@ -14,11 +14,17 @@ const origenMarcaWord = el => el && el.dataset.marcaWord != null ? marcasOrigenW
 async function cargarEditorRevision(nombre){
   const carga = ++cargaWord;
   ocultarEditorWord();
+  VP = null;
   let d;
-  try { d = await api('/api/vista_previa', {texto: textoFinal(), nombre}); }
+  const texto = textoFinal();
+  try { d = await api('/api/vista_previa', {texto, nombre}); }
   catch(e){ if(actual === nombre) toast('No se pudo cargar el editor de Word: ' + e.message); return false; }
   if(actual !== nombre || carga !== cargaWord) return false;
-  VP = d; VP.caso = nombre;
+  if(texto !== textoFinal()){
+    toast('El informe cambió durante la carga. Conservamos tu edición. Volvé a abrir la vista de Word.');
+    return false;
+  }
+  VP = d; VP.caso = nombre; VP.editado = !!d.manual;
   if(!VP.parrafos.length) VP.parrafos = [{t:'',b:false,a:'',a0:''}];
   FMT.deshacer = []; FMT.rehacer = []; FMT.pendiente = false; FMT.seleccion = null; FMT.escritura = {};
   const vp = $('#vp'), panel = $('.hojawrap'); panel.appendChild(vp); panel.classList.add('word-activo');
@@ -73,7 +79,7 @@ function anotarFragmentoWord(el, k, desde){
 function refrescarMarcasWord(){
   if(!VP || VP.caso !== actual || !vpAbierta()) return;
   const sel = selVp() || FMT.seleccion, scroll = $('#vpHojas').scrollTop;
-  paginar(VP); $('#vpHojas').scrollTop = scroll; restaurarSel(sel); ocultarExplica();
+  paginar(VP); restaurarSel(sel); $('#vpHojas').scrollTop = scroll; ocultarExplica();
 }
 function seleccionarMarcaWord(el, sonar){
   if(!VP || VP.caso !== actual || !vpAbierta()) return false;
@@ -276,7 +282,10 @@ function ponerModelo(modelo, sel){
   VP.parrafos = modelo;
   let cambio = 0;
   while(cambio < anteriores.length && cambio < modelo.length && JSON.stringify(anteriores[cambio])===JSON.stringify(modelo[cambio])) cambio++;
-  if(textoAntes !== modelo.map(p => p ? p.t : '').join('\n')) sincronizarInforme();
+  if(textoAntes !== modelo.map(p => p ? p.t : '').join('\n')){
+    VP.editado = true;
+    sincronizarInforme();
+  }
   paginar(VP, cambio); $('#vpHojas').scrollTop = sc;
   restaurarSel(sel); estadoBotonesFmt();
   FMT.pendiente = true; mostrarEstadoFmt('Guardando…'); clearTimeout(FMT.t); FMT.t = setTimeout(guardarFormato, 700);
@@ -286,7 +295,7 @@ function cambiarFormato(fn){
   const sel = selVp() || FMT.seleccion, antes = JSON.stringify(VP.parrafos), modelo = copiaWord(VP.parrafos);
   const seleccion = fn(sel, modelo);
   if(seleccion === false) return;
-  if(JSON.stringify(modelo) === antes){ estadoBotonesFmt(); return; }
+  if(JSON.stringify(modelo) === antes){ if(seleccion?.a) restaurarSel(seleccion); estadoBotonesFmt(); return; }
   FMT.deshacer.push({modelo: JSON.parse(antes), sel, html: htmlLimpio()}); if(FMT.deshacer.length > 100) FMT.deshacer.shift(); FMT.rehacer = [];
   ponerModelo(modelo, seleccion && seleccion.a ? seleccion : sel);
 }
@@ -307,7 +316,7 @@ async function guardarFormato(exigir=false){
   const html = htmlLimpio(), omisiones = [...omisOk];
   FMT.pendiente = false;
   const caso = VP.caso, normal = VP.parrafos.every(esNormal);
-  const formato = normal ? null : {v: 2, parrafos: VP.parrafos.filter(Boolean).map(p => {
+  const formato = normal && !VP.editado ? null : {v: 2, manual: !!VP.editado, parrafos: VP.parrafos.filter(Boolean).map(p => {
     const inicio = p.t.length - p.t.trimStart().length, fin = p.t.trimEnd().length;
     return {t: p.t.trim(), a: p.a || '', r: recortarRuns(p, inicio, Math.max(inicio, fin))};
   })};
@@ -400,7 +409,9 @@ function reemplazarWord(texto, tipo, plantilla=null){
     const nuevos = lineas.map((t, i) => {
       const insertados = plantilla?.[i]?.r || [{t, ...f}];
       const rs = unirRuns([...(i === 0 ? antes : []), ...insertados, ...(i === lineas.length - 1 ? despues : [])]);
-      return {...primero, ...(plantilla?.[i] ? {a:plantilla[i].a || 'left', b:false} : {}), t: rs.map(r => r.t).join(''), r: rs};
+      const dentro = i === 0 && (antes.length || (lineas.length === 1 && despues.length));
+      const estiloPegado = plantilla?.[i] && !dentro ? {a:plantilla[i].a || 'left', b:false} : {};
+      return {...primero, ...estiloPegado, t: rs.map(r => r.t).join(''), r: rs};
     });
     modelo.splice(s.a.k, s.b.k - s.a.k + 1, ...nuevos);
     const pos = {k: s.a.k + nuevos.length - 1, o: (nuevos.length === 1 ? s.a.o : 0) + lineas[lineas.length - 1].length};

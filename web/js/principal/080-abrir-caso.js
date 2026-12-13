@@ -1,7 +1,7 @@
 // Abrir un caso.
 /* ------------------------------------------------ abrir caso */
 async function abrirCaso(n){
-  if(abriendo) return;
+  if(abriendo || cerrandoCaso) return;
   abriendo = n; marcarAbriendo(n); vacioHtml = ''; armarVacio([], []);
   try { await abrirCaso2(n); } finally { abriendo = null; marcarAbriendo(null); vacioHtml = ''; if(!actual) cargarLista(); }
 }
@@ -19,7 +19,7 @@ async function abrirCaso2(n){
   let c; try{ c = await api('/api/caso?nombre='+encodeURIComponent(n)); }catch(e){ if(actual!==n) soltarCaso(n); toast('No se pudo abrir el caso: ' + e.message); return; }
   if(actual && borradorPendiente()){ if(actual!==n) soltarCaso(n); toast('Hay cambios nuevos sin guardar. Conservamos el estudio actual.'); return; }
   if(actual && actual!==n) soltarCaso(actual);
-  actual = n; palabras = c.palabras; activa = null; onda = null;
+  actual = n; proximaMarca = null; palabras = c.palabras; activa = null; onda = null;
   durCaso = c.tiene_audio !== false && isFinite(c.dur) && c.dur > 0 ? c.dur : 0;
   audioListo = false;
   $('#bBorrarCaso').hidden = !((casosCache.find(x => x.nombre===n) || {}).puede_borrar);

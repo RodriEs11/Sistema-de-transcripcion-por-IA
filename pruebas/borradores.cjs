@@ -49,6 +49,7 @@ const server=http.createServer((req,res)=>{
     await page.goto(`http://127.0.0.1:${server.address().port}`);
     await page.waitForFunction(()=>typeof FMT!=='undefined');
     await page.evaluate(()=>abrirCaso2('uno'));
+    await page.evaluate(()=>{editor.firstChild.textContent='Cambio inicial ficticio';});
     // Un 200 ambiguo o sin revisión no puede permitir cerrar ni ocultar cambios.
     for(const respuesta of [{},{ok:true},{ok:true,revision:'incorrecta'},{ok:true,revision:0}]){
       respuestaInvalida=respuesta;
@@ -113,6 +114,31 @@ const server=http.createServer((req,res)=>{
     assert.equal(guardados.length,cantidad);
     assert.equal(await page.evaluate(()=>actual),'uno');
     assert.match(await page.locator('#estadoBorrador').textContent(),/otra sesión/);
+    // Cancelar no pierde la edición. El descarte requiere un segundo clic explícito.
+    await page.locator('#bCerrar').click();
+    await page.locator('#cfNo').click();
+    assert.equal(await page.evaluate(()=>actual),'uno');
+    await page.locator('#bCerrar').click();
+    await page.locator('#cfSi').click();
+    await page.waitForFunction(()=>!actual && !cerrandoCaso);
+    await page.evaluate(()=>abrirCaso2('limpio'));
+    const escritos=guardados.length;
+    await page.route('**/api/caso/soltar',route=>route.abort());
+    await page.locator('#bCerrar').click();
+    await page.waitForFunction(()=>!actual && !cerrandoCaso);
+    assert.equal(guardados.length,escritos);
+    assert.match(await page.locator('#toastTxt').textContent(),/bloqueo/);
+    await page.unroute('**/api/caso/soltar');
+    await page.evaluate(()=>abrirCaso2('lento'));
+    await page.route('**/api/borrador',()=>{});
+    await page.evaluate(()=>{editor.firstChild.textContent='Sin respuesta';guardarBorrador().catch(()=>{});});
+    await page.locator('#bCerrar').click();
+    await page.locator('#cfNo').click({timeout:9500});
+    assert.equal(await page.evaluate(()=>actual),'lento');
+    await page.unroute('**/api/borrador');
+    await page.locator('#bCerrar').click();
+    await page.waitForFunction(()=>!actual && !cerrandoCaso);
+    assert.match(guardados.at(-1).html,/Sin respuesta/);
     // Una conexión lenta no debe acumular consultas del listado.
     await page.evaluate(()=>cargarLista());
     let consultas=0,terminar;

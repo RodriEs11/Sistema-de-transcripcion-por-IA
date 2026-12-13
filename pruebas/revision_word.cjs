@@ -166,11 +166,17 @@ const server=http.createServer((req,res)=>{
     assert.equal(barrasLaterales.vf.borde, '0px');
     assert.equal(barrasLaterales.vf.margen, '0px');
     assert(!barrasLaterales.vf.sombra.includes('3px 0px'));
+    await page.evaluate(()=>audio.pause());
+    await page.locator('#bSig').click();
+    assert(await page.evaluate(()=>audio.paused && Math.abs(audio.currentTime-.4)<.01));
     // F2 selecciona una marca en la hoja visible; F10 la resuelve en ambos modelos.
     await page.keyboard.press('F2');assert.equal(await page.evaluate(()=>getSelection().toString()),'dudoso');
     await page.waitForFunction(()=>document.querySelector('#explica').style.display==='block');
+    assert(await page.evaluate(()=>audio.paused && Math.abs(audio.currentTime-.4)<.01));
+    const pasaje=await page.evaluate(()=>selVp());
     await page.keyboard.press('F10');assert.equal(await page.locator('#vpHojas mark').count(),0);assert.equal(await page.locator('#editor mark').count(),0);
     await page.evaluate(()=>audio.pause());
+    assert.deepEqual(await page.evaluate(()=>selVp()),pasaje);
     // Formato por clic derecho y escritura directa mientras el reproductor sigue disponible.
     await page.evaluate(()=>restaurarSel({a:{k:2,o:0},b:{k:2,o:8}}));
     await page.locator('#vpHojas p[data-k="2"]').click({button:'right'});await page.locator('#vpMenu [data-cmd=bold]').click();
@@ -203,6 +209,11 @@ const server=http.createServer((req,res)=>{
     await page.evaluate(()=>audio.pause());
     await page.evaluate(()=>restaurarSel({a:{k:3,o:0},b:{k:3,o:0}}));await page.keyboard.type('Nuevo ');
     assert(await page.evaluate(()=>textoFinal().includes('Nuevo Cierre ficticio.')));
+    await page.locator('#bPlay').focus();
+    await page.locator('#bCopiar').click();
+    await page.waitForFunction(async()=>(await navigator.clipboard.readText()).includes('Nuevo Cierre ficticio.'));
+    const htmlCopiado=await page.evaluate(async()=> (await (await navigator.clipboard.read())[0].getType('text/html')).text());
+    assert.match(htmlCopiado,/Hallazgo/);assert.match(htmlCopiado,/<b>/i);
     // Las autocorrecciones de Word siguen insertando texto y formato en las hojas.
     await page.evaluate(()=>{ponerAutocorreccion({entradas:[{g:'PRUEBA',p:[{t:'Texto expandido',r:[{t:'Texto expandido',i:1}]}]}]});restaurarSel({a:{k:3,o:0},b:{k:3,o:0}});});
     await page.keyboard.type('PRUEBA ');
@@ -311,6 +322,31 @@ const server=http.createServer((req,res)=>{
     await page.locator('#cfgAtajosRestablecer').click();
     assert.equal(await page.locator('#atajo-play').inputValue(),'F5');
     await page.locator('#cfgListo').click();
+    await page.evaluate(()=>abrirCaso2('edicion'));
+    await page.evaluate(()=>{
+      editor.lastElementChild.innerHTML='<mark class="m-dudoso">Cierre</mark> ficticio.';
+      refrescarMarcasWord();
+    });
+    await page.keyboard.press('F2');
+    const posicionInicial=await page.evaluate(()=>selVp());
+    await page.locator('#bAcep').click();
+    assert.equal(await page.evaluate(()=>marcasPend().length),1);
+    assert.deepEqual(await page.evaluate(()=>selVp()),posicionInicial);
+    await page.keyboard.press('F2');
+    assert.equal(await page.evaluate(()=>getSelection().toString()),'Cierre');
+    await page.evaluate(()=>{
+      restaurarSel({a:{k:3,o:3},b:{k:3,o:3}});
+      cambiarFormato(alinearParrafos('center'));
+    });
+    await page.keyboard.type('XY');
+    await page.keyboard.press('Backspace');
+    await page.evaluate(()=>pegarWord('', 'Z'));
+    assert.deepEqual(await page.evaluate(()=>selVp().a),{k:3,o:5});
+    await page.keyboard.press('Enter');
+    assert.deepEqual(await page.evaluate(()=>selVp().a),{k:4,o:0});
+    await page.evaluate(()=>cerrarCaso(true));
+    await page.evaluate(()=>abrirCaso2('edicion'));
+    assert.deepEqual(await page.evaluate(()=>VP.parrafos.slice(3).map(p=>[p.t,p.a])),[['CieXZ','center'],['rre ficticio.','center']]);
     await page.evaluate(()=>cerrarCaso(true));
     await page.waitForFunction(()=>$('#tiempo').textContent==='0:00 / 0:00');
     assert.deepEqual(errores,[]);

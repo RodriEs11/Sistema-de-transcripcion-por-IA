@@ -17,6 +17,8 @@ namespace Transcripcion
     partial class VentanaPrincipal
     {
         // ------------------------------------------------------------ interfaz web
+        ulong navegacionActual;
+        bool entrando;
         async Task IniciarWeb()
         {
             try
@@ -64,19 +66,12 @@ namespace Transcripcion
                     return;
                 }
                 navActual = e.Uri;
+                navegacionActual = e.NavigationId;
             };
-            c.WebResourceResponseReceived += (s, e) =>
-            {   // la respuesta de la página llega antes de que se dibuje: si es un error, se esconde ya
-                try
-                {
-                    if (navActual == null || e.Request.Uri != navActual) return;
-                    int cod = e.Response.StatusCode;
-                    if (cod >= 500) EnPantalla(() => PantallaCaida(cod, null, e.Request.Uri));
-                }
-                catch { }
-            };
+            // Solo la navegación vigente y terminada decide si corresponde mostrar Reintentar.
             c.NavigationCompleted += (s, e) =>
             {
+                if (e.NavigationId != navegacionActual) return;
                 int cod = 0;
                 try { cod = e.HttpStatusCode; } catch { }       // runtime de Edge muy viejo: no lo informa
                 string uri = navActual;
@@ -209,12 +204,20 @@ namespace Transcripcion
 
         async Task Entrar()
         {
-            if (string.IsNullOrEmpty(Config.Url)) return;
+            if (entrando || string.IsNullOrEmpty(Config.Url)) return;
+            entrando = true;
+            try { await AbrirSesionWeb(Config.Url); }
+            finally { entrando = false; }
+        }
+
+        async Task AbrirSesionWeb(string url)
+        {
             string codigo = Config.CodigoInicial;
             Config.CodigoInicial = "";
             if (codigo == "")
             {
-                var r = await Servidor.Sesion(Config.Url, yaEntro);
+                var r = await Servidor.Sesion(url, yaEntro);
+                if (url != Config.Url) return;
                 if (r.Codigo == 401) { PedirVincularDeNuevo(); return; }
                 if (!r.Ok) { Registro.Escribir("No pude abrir la sesión: " + r.Error); return; }
                 codigo = r.Texto("codigo");

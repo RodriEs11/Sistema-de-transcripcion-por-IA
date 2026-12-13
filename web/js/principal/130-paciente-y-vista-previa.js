@@ -42,16 +42,13 @@ function enNegrita(l){
   const w = (sinAcentos(x.toLowerCase()).match(/[a-z]+/) || [''])[0];
   return FORMATO.palabras_titulo.includes(w);
 }
-/* Copia con formato. Las negritas y los renglones vacíos salen del servidor (el mismo código que arma el Word);
-   si no responde, se arma acá con la regla aproximada. */
+/* Copia con formato desde el informe visible. */
 async function copiarParaWord(){
-  const t = textoFinal();
-  let pars = null;
-  await guardarFormato();
-  try { pars = (await api('/api/vista_previa', {texto: t, nombre: actual})).parrafos; } catch(e){}
-  if(!pars) pars = t.split('\n').map(l => l.trim() ? {t: l, b: enNegrita(l)} : null);
+  // Leer la hoja antes de perder la activación del clic, sin depender del foco ni de la red.
+  const hoja = VP && VP.caso === actual && vpAbierta();
+  const pars = hoja ? VP.parrafos : textoFinal().split('\n').map(l => l.trim() ? {t: l, b: enNegrita(l)} : null);
   const fuente = (VP && VP.fuente) || 'Tahoma', tam = (VP && VP.tamano) || 12;
-  const est = `margin:0;font-family:${fuente};font-size:${tam}pt`;
+  const est = `margin:0;white-space:pre-wrap;font-family:${fuente};font-size:${tam}pt`;
   const run = r => { let h = esc(r.t); if(r.u) h = '<u>'+h+'</u>'; if(r.i) h = '<i>'+h+'</i>'; if(r.b) h = '<b>'+h+'</b>';
     if(r.x) h = '<s>'+h+'</s>';
     return `<span style="${r.c ? 'color:'+esc(r.c)+';' : ''}${r.h ? 'background-color:'+esc(r.h)+';' : ''}${r.f ? 'font-family:'+esc(r.f)+';' : ''}${r.s ? 'font-size:'+Number(r.s)+'pt;' : ''}">${h}</span>`; };
@@ -61,7 +58,17 @@ async function copiarParaWord(){
   try{
     await navigator.clipboard.write([new ClipboardItem({'text/html': new Blob([html],{type:'text/html'}), 'text/plain': new Blob([plano],{type:'text/plain'})})]);
   }catch(e){
-    try { await navigator.clipboard.writeText(plano); } catch(e2){ toast('No se pudo copiar: ' + e2.message); return; }
+    // En HTTP sin Clipboard API, entregar ambos formatos durante el evento de copia.
+    let copiado = false;
+    const copiar = ev => {
+      ev.preventDefault();
+      ev.clipboardData.setData('text/html', html);
+      ev.clipboardData.setData('text/plain', plano);
+      copiado = true;
+    };
+    document.addEventListener('copy', copiar, true);
+    try { document.execCommand('copy'); } finally { document.removeEventListener('copy', copiar, true); }
+    if(!copiado){ toast('No se pudo copiar. Volvé a intentarlo con la ventana activa.'); return; }
   }
   const n = marcasPend().length;
   toast(n ? `Copiado (ojo: quedan ${n} marcas sin revisar).` : 'Copiado. Pegalo en tu Word con Ctrl+V.');

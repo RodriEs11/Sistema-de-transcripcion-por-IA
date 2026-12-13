@@ -63,23 +63,57 @@ function guardarBorrador(){
 $('#reintentarBorrador').onclick = async () => {
   try { await guardarFormato(true); await guardarBorrador(); } catch(e){ toast(e.message); }
 };
-/* Cerrar el estudio: guarda el borrador, lo libera para las otras PC y vuelve a la lista */
-async function cerrarCaso(silencioso){
-  if(!actual) return;
+let cerrandoCaso = false;
+async function cerrarCaso(silencioso=false, interactivo=false){
+  if(!actual || cerrandoCaso || abriendo) return false;
+  cerrandoCaso = true;
+  try { return await cerrarEstudio(silencioso, interactivo); }
+  finally { cerrandoCaso = false; }
+}
+async function cerrarEstudio(silencioso, interactivo){
   const n = actual, tit = $('#titulo').dataset.t || n;
   audio.pause();
-  try { await guardarFormato(true); await guardarBorrador(); }
-  catch(e){ toast('No se cerró el estudio: ' + e.message); return false; }
-  if(borradorPendiente()){ toast('Hay cambios nuevos sin guardar. Volvé a cerrar el estudio cuando termines de editar.'); return false; }
-  actual = null; activa = null; ocultarExplica(); onda = null; durCaso = 0; audioListo = false;
-  { const rv = tomarRev(); try { await api('/api/caso/soltar', {nombre: n, rev: rv}); } catch(e){ revPend += rv; soltarCaso(n); } }
+  clearTimeout(tBorrador);
+  let descarte = false;
+  const firma = firmaBorrador(capturarBorrador()), modelo = VP?.parrafos;
+  const cambio = () => actual !== n || modelo !== VP?.parrafos || firma !== firmaBorrador(capturarBorrador());
+  try {
+    if(borradorPendiente()){
+      const esperando = BORRADOR.pendientes > 0;
+      await guardarFormato(true);
+      if(BORRADOR.pendientes) await BORRADOR.cola;
+      const falloEnCurso = esperando && BORRADOR.fallidos.has(n);
+      if(!cambio() && !falloEnCurso && borradorPendiente()) await guardarBorrador();
+      if(borradorPendiente()) throw new Error('Quedan cambios sin confirmar.');
+    }
+  } catch(e){
+    if(!interactivo || cambio()){ toast('No se cerró el estudio: ' + e.message); return false; }
+    const textoOk = BORRADOR.confirmado.get(n) === firma && !BORRADOR.fallidos.has(n);
+    const aviso = textoOk ? 'El texto coincide con el último confirmado. Falta confirmar el formato.'
+      : 'No se confirmó el último borrador. Solo podés contar con la última versión confirmada por el servidor.';
+    descarte = await confirmar('¿Cerrar sin confirmar los cambios?',
+      '<p>'+aviso+'</p><p>Si cerrás, podés perder los cambios pendientes. Una solicitud sin respuesta podría haberse guardado. Cancelá para conservar el editor y reintentar.</p>',
+      'Descartar cambios pendientes y cerrar');
+    if(!descarte) return false;
+  }
+  if(cambio() || BORRADOR.pendientes || FMT.guardando){
+    toast('Hay cambios nuevos o un guardado en curso. Volvé a cerrar el estudio.'); return false;
+  }
+  clearTimeout(tBorrador); clearTimeout(FMT.t);
+  FMT.pendiente = false;
+  actual = null; activa = null; proximaMarca = null; ocultarExplica(); onda = null; durCaso = 0; audioListo = false;
   audio.removeAttribute('src'); audio.load();
   mostrar('vacio');
   document.querySelectorAll('#casos li').forEach(li => li.classList.remove('sel'));
-  if(!silencioso) toast('Cerraste ' + tit + '. Tus cambios quedaron guardados y el estudio está libre.');
+  let libre = false;
+  try { libre = (await api('/api/caso/soltar', {nombre:n, rev:tomarRev()})).ok === true; } catch(e){}
+  const estado = descarte ? 'Hay cambios sin confirmar.' : 'Sin cambios pendientes.';
+  if(!libre) toast('Estudio cerrado en esta PC. '+estado+' No se confirmó la liberación. Otras PC pueden tener que esperar a que venza el bloqueo.', [], 12000);
+  else if(!silencioso) toast('Cerraste '+tit+'. '+estado+' El estudio está libre.');
   cargarLista();
+  return true;
 }
-$('#bCerrar').onclick = cerrarCaso;
+$('#bCerrar').onclick = () => cerrarCaso(false, true);
 
 /* ------------------------------------------------ borrar informes (audio, informe y Word; lo aprendido queda) */
 /* Ventanas propias (en lugar de las del navegador, que en la app se ven como "La página dice…").
