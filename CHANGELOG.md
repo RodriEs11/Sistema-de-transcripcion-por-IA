@@ -8,23 +8,27 @@ a las entradas fechadas. Ver [docs/versiones.md](docs/versiones.md).
 
 ## Sin publicar
 
-### App
+## [App 1.33] — 2026-12-13
 
-#### Cambiado
+Acompaña al Servidor 2026.12.2.
+
+### Cambiado
 - «Siguiente marca» ubica el audio sin iniciar la reproducción (#33). «Está bien» conserva la posición de lectura (#76).
 
-#### Corregido
+### Corregido
 - El informe conserva los saltos manuales tras un título y la alineación al pegar dentro del párrafo (#73).
 - «Copiar» usa la última edición con formato aunque el foco esté fuera de la hoja (#80).
 - Sin conexión se puede cerrar el estudio en esta PC. Si quedan cambios sin confirmar, se puede reintentar o descartarlos expresamente (#93).
 - Al iniciar se evitan conexiones simultáneas y avisos de «Reintentar» por una navegación anterior (#81).
 
-### Servidor
+## [Servidor 2026.12.2] — 2026-12-13
 
-#### Cambiado
+Acompaña a la App 1.33.
+
+### Cambiado
 - «Siguiente marca» ubica el audio sin iniciar la reproducción (#33). «Está bien» conserva la posición de lectura (#76).
 
-#### Corregido
+### Corregido
 - El informe conserva los saltos manuales tras un título y la alineación al pegar dentro del párrafo (#73).
 - «Copiar» usa la última edición con formato aunque el foco esté fuera de la hoja (#80).
 - Sin conexión se puede cerrar el estudio en esta PC. Si quedan cambios sin confirmar, se puede reintentar o descartarlos expresamente (#93).
